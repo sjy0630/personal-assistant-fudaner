@@ -594,9 +594,9 @@ export class Repo {
     );
     return this.getTask(id)!;
   }
-  addTask(t: { goalId?: string; title: string; dueAt?: string; source: Task['source'] }): Task {
+  addTask(t: { goalId?: string; title: string; dueAt?: string; source: Task['source']; verify?: VerifyCondition }): Task {
     const id = newId();
-    this.db.run('INSERT INTO tasks (id, goal_id, title, due_at, status, source) VALUES (?, ?, ?, ?, ?, ?)', id, t.goalId, t.title, t.dueAt, 'todo', t.source);
+    this.db.run('INSERT INTO tasks (id, goal_id, title, due_at, status, source, verify) VALUES (?, ?, ?, ?, ?, ?, ?)', id, t.goalId, t.title, t.dueAt, 'todo', t.source, t.verify && toJson(t.verify));
     this.indexForSearch('task', id, t.title, '');
     return this.getTask(id)!;
   }

@@ -80,3 +80,18 @@ npx vitest run --config tests/eval/vitest.config.ts tests/eval/prompts.eval.ts
 ```
 
 结果保存prompt-results.json，分别记录早安事实、一般邮件研判、稳定安排记忆、闲聊不记忆。自动检查只覆盖已声明的条件，不取代自然语言内容的人工审阅；不据此声称“不该记比例≤20%”已通过正式评估。
+
+## 决赛主线「按时交 Lab 5」连续运行
+
+每次都用全新的演示库，说一句“帮我安排 Lab 5”，再执行后台工单。检查六个步骤是否走完、计划是否包含助教要求的报告、时间是否说错、清单是否完整，结果保存到 `mainline-results-local.json` 或 `mainline-results-cloud.json`。
+
+```powershell
+$env:EVAL_MAINLINE = '20'
+$env:EVAL_KIND = 'cloud'
+$env:EVAL_BASE_URL = 'https://api.deepseek.com'
+$env:EVAL_MODEL = 'deepseek-chat'
+$env:EVAL_API_KEY = Read-Host '粘贴 API Key（只留在当前窗口）'
+npx vitest run --config tests/eval/vitest.config.ts tests/eval/mainline.eval.ts
+```
+
+改用本地模型时，先把 Ollama 的上下文调大：默认 4096 放不下应用的提示词和工具，模型会收到被截断的内容。设置用户环境变量 `OLLAMA_CONTEXT_LENGTH=24576` 后重启 Ollama，再设 `EVAL_KIND=local`、`EVAL_BASE_URL=http://127.0.0.1:11434/v1`、`EVAL_MODEL=qwen2.5:7b`。

@@ -117,7 +117,27 @@ export type ReferenceOpenResult =
 /** 消息里的快捷按钮 */
 export interface QuickAction { label: string; action: string; payload?: Record<string, unknown>; used?: boolean }
 
-export interface ToolCallView { id?: string; name: string; server: string; args: unknown; ok?: boolean; summary?: string }
+export interface ToolCallView {
+  id?: string; name: string; server: string; args: unknown; ok?: boolean; summary?: string;
+  /** 这一步产出的任务卡（计划、清单、提醒、依据），目前由 plan_assignment 提供 */
+  deliverable?: DeliverableCard;
+}
+
+/** 对话里的任务卡 */
+export interface DeliverableCard {
+  title: string;
+  /** 「查看目标」跳转用 */
+  goalId?: string;
+  /** 关联的作业事项 */
+  itemId?: string;
+  steps: DeliverableStep[];
+  /** 「打开清单」用：后台工单完成后，成果见工单的 resultResourceId */
+  checklist?: { title: string; ticketId?: string; resourceId?: string; source?: string };
+  /** id 为空表示系统自带的截止前 3 小时提醒，没有可以修改的记录 */
+  reminder?: { id?: string; kind: 'followup' | 'reminder'; at: string; label?: string };
+  sources?: string[];
+}
+export interface DeliverableStep { time?: string; title: string; taskId?: string; source?: string }
 
 /** 版本递增，避免页面恢复时旧快照覆盖新进度。 */
 export interface ChatRun { id: string; content: string; toolCalls: ToolCallView[]; startedAt: string; version: number }

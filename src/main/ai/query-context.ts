@@ -1,6 +1,9 @@
 /** 本地小模型查询的日期边界与展示时间由程序提供，原始 ISO 字段仍保留。 */
 export const shanghaiTime = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false });
 
+/** 工具结果里的 UTC 时间换成带 +08:00 的上海时间，模型照抄也不会差 8 小时，传回工具仍然合法。 */
+export const inShanghai = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z/gu, (iso) => `${shanghaiTime(iso).replace(' ', 'T')}+08:00`);
+
 export function courseState(time: string | undefined, date: string, nowIso: string): string | undefined {
   const now = shanghaiTime(nowIso);
   const range = time?.match(/^(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})$/);
