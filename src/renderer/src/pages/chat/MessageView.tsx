@@ -1,18 +1,11 @@
 import { useRef, useState } from 'react';
-import type { CardRef, ChatMessage, ToolCallView } from '../../../../shared/types';
+import type { CardRef, ChatMessage } from '../../../../shared/types';
 import { api, fmtTime } from '../../api';
 import { ChatMarkdown } from './ChatMarkdown';
 import { ChatReference } from './ChatReference';
+import { TOOL_LABELS, ToolLine, ToolStepList } from './tool-steps';
 
-const TOOL_LABELS: Record<string, string> = {
-  list_deadlines: '查询作业截止时间', list_courses: '读取课程', get_course: '读取课程详情', list_assignments: '查询作业', get_assignment: '读取作业详情', list_announcements: '读取课程公告',
-  search_mail: '搜索邮件', get_mail: '读取邮件', list_action_required: '查询待回复邮件', get_today: '查看今天的安排', get_profile: '读取个人设置',
-  recall: '查找相关记忆', remember: '保存记忆', forget: '移除记忆', list_goals: '查询目标', create_goal: '创建目标', add_task: '添加任务', update_progress: '更新进度',
-  schedule_followup: '安排跟进', start_background_task: '安排后台任务', push_feed_card: '整理动态', save_resource: '保存资源', search_resources: '搜索资源', read_resource: '读取资源', search_all: '搜索相关内容',
-};
-export function ToolLine({ tool }: { tool: ToolCallView }) {
-  return <details className="tool"><summary>{tool.ok === undefined ? '正在执行' : tool.ok ? '已完成' : '未完成'}：{TOOL_LABELS[tool.name] ?? tool.name}</summary><pre>{tool.server}/{tool.name}{'\n'}{JSON.stringify(tool.args, null, 2)}{tool.summary ? `\n→ ${tool.summary}` : ''}</pre></details>;
-}
+export { TOOL_LABELS, ToolLine, ToolStepList };
 
 export function MessageView({ message, assistantName, highlighted, open, busy }: {
   message: ChatMessage; assistantName: string; highlighted?: boolean; open: (ref: CardRef) => void; busy: boolean;
@@ -38,7 +31,7 @@ export function MessageView({ message, assistantName, highlighted, open, busy }:
   };
   return <article className={`msg ${message.role}${highlighted ? ' msg--target' : ''}`} data-message-id={message.id} tabIndex={highlighted ? -1 : undefined} aria-label={highlighted ? '通知定位的消息' : undefined}>
     <div className="meta">{message.role === 'user' ? '你' : assistantName} · {fmtTime(message.createdAt)}{message.proactive && <span className="tag">主动</span>}</div>
-    {message.toolCalls.map((tool, index) => <ToolLine key={tool.id ?? index} tool={tool} />)}
+    {message.toolCalls.length > 0 && <ToolStepList tools={message.toolCalls} />}
     {!!message.refs.length && <div className="refs">{message.refs.map((ref) => <ChatReference key={`${ref.type}-${ref.id}`} reference={ref} open={open} />)}</div>}
     <div className="bubble">{message.role === 'assistant' ? <ChatMarkdown text={message.content} /> : message.content}</div>
     {!!message.cards.length && <div className="cards">{message.cards.map((ref) => <ChatReference key={`${ref.type}-${ref.id}`} reference={ref} card open={open} undo={ref.undoToken ? () => undo(ref) : undefined} undoDisabled={busy || !!pending} undoPending={pending === `undo:${ref.type}:${ref.id}`} />)}</div>}
