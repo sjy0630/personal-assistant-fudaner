@@ -26,6 +26,61 @@
 .tool details { max-width: 100%; }
 details.tool > summary { cursor: pointer; overflow-wrap: anywhere; }
 .tool pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 执行步骤条：人话标签 + 来源标记 + 一行结果 + 逐步点亮 + 折叠原始 JSON 详情 */
+.step-rail-card { margin: 4px 0 12px; padding: 10px 15px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; text-align: left; }
+.step-rail-card--active { border-color: var(--accent-border, var(--accent)); }
+.step-rail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.step-rail-status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--text); }
+.step-rail-sources { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.step-rail-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+.step-rail-dot.is-done { background: var(--ok); }
+.step-rail-dot.is-failed { background: var(--danger); }
+.step-rail-dot.is-pulsing { background: var(--accent); }
+.step-rail-dot.is-pulsing::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--accent); animation: step-ring-pulse 1.4s ease-out infinite; }
+
+.step-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step-rail--single { margin: 4px 0 10px; }
+.step-item { position: relative; display: flex; align-items: flex-start; gap: 10px; padding-bottom: 9px; min-width: 0; }
+.step-item:last-child { padding-bottom: 0; }
+.step-item:not(:last-child)::before { content: ""; position: absolute; left: 9px; top: 21px; bottom: 1px; width: 2px; background: var(--border); transition: background-color .25s ease; }
+.step-item--done:not(:last-child)::before { background: var(--ok); }
+
+.step-node { position: relative; z-index: 1; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.step-node--running { background: var(--accent-soft); color: var(--accent); border: 1.5px solid var(--accent); }
+.step-node--running::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--accent); animation: step-ring-pulse 1.4s ease-out infinite; pointer-events: none; }
+.step-node--done { background: var(--ok); color: var(--panel); animation: step-light-up .22s ease-out; }
+.step-node--failed { background: var(--danger); color: var(--panel); }
+
+.step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.step-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.step-label { font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.step-source { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 500; line-height: 1.35; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border, var(--border)); }
+.step-meta-row { display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; min-width: 0; }
+.step-meta-row:has(details.step-raw[open]) { flex-wrap: wrap; }
+.step-result { flex: 1 1 0; min-width: 0; font-size: 13.5px; line-height: 1.5; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step-meta-row:has(details.step-raw[open]) .step-result { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+.step-item--running .step-result { color: var(--accent); }
+.step-item--failed .step-result { color: var(--danger); }
+
+details.step-raw { flex: 0 0 auto; font-size: 12px; color: var(--muted); max-width: 100%; }
+details.step-raw[open] { flex-basis: 100%; margin-top: 4px; }
+details.step-raw > summary { cursor: pointer; user-select: none; color: var(--muted); padding: 1px 6px; border-radius: 6px; width: fit-content; }
+details.step-raw > summary:hover, details.step-raw[open] > summary { background: var(--accent-soft); color: var(--accent); }
+details.step-raw > pre { margin: 6px 0 2px; padding: 10px 12px; background: var(--nav-bg, var(--bg)); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
+
+@keyframes step-ring-pulse {
+  0% { transform: scale(.92); opacity: .65; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+@keyframes step-light-up {
+  0% { transform: scale(.84); opacity: .65; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-rail-dot.is-pulsing::after, .step-node--running::after, .step-node--done { animation: none; }
+  .step-item:not(:last-child)::before { transition: none; }
+}
 .messages { min-height: 0; }
 
 .chat { position: relative; min-height: 0; }

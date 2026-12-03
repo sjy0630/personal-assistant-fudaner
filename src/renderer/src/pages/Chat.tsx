@@ -6,7 +6,7 @@ import { api, fmtTime } from '../api';
 import { NavIcon } from '../theme/NavIcon';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMarkdown } from './chat/ChatMarkdown';
-import { MessageView, ToolLine } from './chat/MessageView';
+import { MessageView, ToolStepList } from './chat/MessageView';
 import { useChatHistory } from './chat/useChatHistory';
 import { useChatRun } from './chat/useChatRun';
 import type { ChatWorkspace } from './chat/useChatWorkspace';
@@ -181,7 +181,7 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
           {run && !location && !messages.some((message) => message.id === run.id) &&
             <article className="msg assistant streaming" data-run-id={run.id} aria-busy="true">
               <div className="meta">{assistantName} · {fmtTime(run.startedAt)}</div>
-              {run.toolCalls.map((tool, index) => <ToolLine key={tool.id ?? index} tool={tool} />)}
+              {run.toolCalls.length > 0 && <ToolStepList tools={run.toolCalls} streaming />}
               {run.content && <div className="bubble"><ChatMarkdown text={run.content} /></div>}
               <span className="generation-status" role="status">{stopping ? '正在停止…' : run.toolCalls.some((tool) => tool.ok === undefined) ? '正在查询…' : run.content ? '正在生成…' : '正在等待模型回复…'}</span>
             </article>}
