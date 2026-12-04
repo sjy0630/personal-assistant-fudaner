@@ -19,7 +19,7 @@ import { lexicalScore } from './memory-recall';
 import { queryArguments, queryRange, queryResultContext, shanghaiTime } from './query-context';
 import { goalReceipt, needsGoalReceipt, focusGoalOperation, goalOperationPrompt, goalOperationTool, goalToolContext, createGoalTurn } from './goal-receipt';
 import { changeNoticeFollows } from '../notices/sync';
-import { createPlanTurn, planCards, type AssignmentPlan } from './assignment-plan';
+import { createPlanTurn, planCards, assignmentToPlan, templatePlanLlm, type AssignmentPlan } from './assignment-plan';
 
 const MAX_STEPS = 8;
 
@@ -296,7 +296,7 @@ export class ChatAgent {
       this.channels.thinking(true);
       const llm = this.router.for('chat');
       if (llm) this.publish();
-      const reply = llm ? await this.withModel(llm, text, refs) : this.withoutModel(text, refs);
+      const reply = llm ? await this.withModel(llm, text, refs) : await this.withoutModel(text, refs);
       this.channels.messagePosted(reply);
       if (llm) void this.extractMemories(userMsg);
       return reply;
@@ -538,11 +538,16 @@ export class ChatAgent {
   }
 
   /** 没有配置模型时的规则回复，保证演示模式下也能基本使用 */
-  private withoutModel(text: string, refs: CardRef[]): ChatMessage {
+  private async withoutModel(text: string, refs: CardRef[]): Promise<ChatMessage> {
     if (refs.some((ref) => ref.type === 'resource')) {
       return this.repo.addMessage({ role: 'assistant', content: '附件已保存，可以在资源库查看。分析附件需要先到「设置 → 模型」连接大模型；如果附带了图片，请选择支持图片的模型。', refs });
     }
     const now = new Date();
+    const planTarget = assignmentToPlan(this.repo, text, now.toISOString(), refs);
+    if (planTarget) {
+      this.publish();
+      return this.withModel(templatePlanLlm(this.repo, planTarget, now.getTime()), text, refs);
+    }
     if (/ddl|截止|作业|deadline/i.test(text)) {
       const items = this.repo.listItems({ kind: 'assignment', done: false, dueAfter: now.toISOString(), dueBefore: new Date(now.getTime() + 7 * 86_400_000).toISOString() });
       const content = items.length ? `接下来 7 天还没交的作业有 ${items.length} 个：\n${items.map((i) => `· ${i.title}，${fmt(i.dueAt!)} 截止`).join('\n')}` : '接下来 7 天没有没交的作业 🎉';

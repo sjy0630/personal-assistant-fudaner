@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import type { ToolCallView } from '../../../../shared/types';
 
 export type StepState = 'running' | 'done' | 'failed';
@@ -875,13 +875,29 @@ export function ToolLine({ tool }: { tool: StepToolCall }) {
   );
 }
 
-export function ToolStepList({ tools, streaming = false }: { tools: readonly StepToolCall[]; streaming?: boolean }) {
+export function ToolStepList({
+  tools,
+  streaming = false,
+  defaultCollapsed = false,
+}: {
+  tools: readonly StepToolCall[];
+  streaming?: boolean;
+  defaultCollapsed?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(() => streaming || !defaultCollapsed);
+  useEffect(() => {
+    if (streaming) setExpanded(true);
+    else if (defaultCollapsed) setExpanded(false);
+  }, [streaming, defaultCollapsed]);
+
   if (!tools.length) return null;
   const steps = buildToolSteps(tools);
   const doneCount = steps.filter((s) => s.state === 'done').length;
   const failedCount = steps.filter((s) => s.state === 'failed').length;
   const runningStep = steps.find((s) => s.state === 'running');
   const sources = Array.from(new Set(steps.map((s) => s.source)));
+  const collapsible = !streaming && defaultCollapsed && !runningStep;
+  const isOpen = streaming || runningStep ? true : expanded;
 
   const statusText = runningStep
     ? `正在执行：${runningStep.label}（${doneCount + 1}/${steps.length}）`
@@ -892,10 +908,15 @@ export function ToolStepList({ tools, streaming = false }: { tools: readonly Ste
         : `已完成 ${steps.length} 个步骤`;
 
   const dotClass = runningStep ? ' is-pulsing' : failedCount ? ' is-failed' : ' is-done';
+  const cardClass = [
+    'step-rail-card',
+    runningStep ? 'step-rail-card--active' : '',
+    collapsible && !isOpen ? 'step-rail-card--collapsed' : '',
+  ].filter(Boolean).join(' ');
 
   return createElement(
     'section',
-    { className: `step-rail-card${runningStep ? ' step-rail-card--active' : ''}`, 'aria-label': '智能体执行过程' },
+    { className: cardClass, 'aria-label': '智能体执行过程' },
     createElement(
       'div',
       { className: 'step-rail-header' },
@@ -905,12 +926,30 @@ export function ToolStepList({ tools, streaming = false }: { tools: readonly Ste
         createElement('span', { className: `step-rail-dot${dotClass}`, 'aria-hidden': 'true' }),
         statusText,
       ),
-      sources.length > 0 ? createElement('span', { className: 'step-rail-sources' }, sources.join(' · ')) : null,
+      createElement(
+        'span',
+        { className: 'step-rail-right' },
+        sources.length > 0 ? createElement('span', { className: 'step-rail-sources' }, sources.join(' · ')) : null,
+        collapsible
+          ? createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ghost step-rail-toggle',
+                'aria-expanded': isOpen,
+                onClick: () => setExpanded((prev) => !prev),
+              },
+              isOpen ? '收起步骤' : '展开步骤',
+            )
+          : null,
+      ),
     ),
-    createElement(
-      'ol',
-      { className: 'step-rail' },
-      steps.map((step, index) => createElement(StepRow, { key: step.key, step, index })),
-    ),
+    isOpen
+      ? createElement(
+          'ol',
+          { className: 'step-rail' },
+          steps.map((step, index) => createElement(StepRow, { key: step.key, step, index })),
+        )
+      : null,
   );
 }

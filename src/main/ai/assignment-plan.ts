@@ -161,6 +161,69 @@ async function draftPlan(repo: Repo, llm: LlmClient, item: Item, facts: string, 
   return undefined;
 }
 
+/** 无大模型时（如演示模式未填 API Key）按真实空闲时段、作业说明与关联邮件确定性拆解步骤。 */
+export function templatePlanLlm(repo: Repo, item: Item, nowMs = Date.now()): LlmClient {
+  return {
+    label: 'local:template',
+    chat: async (_messages, opts) => {
+      if (!opts?.json) return { content: '', toolCalls: [] };
+      const due = Date.parse(item.dueAt!);
+      const windows = freeWindows(repo, nowMs, due)
+        .map((w) => ({ start: Math.ceil(w.start / MIN) * MIN, end: Math.floor(w.end / MIN) * MIN }))
+        .filter((w) => w.end - w.start >= 10 * MIN);
+      const linkedMails = repo.linksOf(item.id).filter((l) => l.item.kind === 'email').map((l) => l.item);
+      const mailText = linkedMails.map((m) => `${m.title}\n${m.body}`).join('\n');
+      const hasReport = /报告|pdf|截图/iu.test(`${item.body}\n${mailText}`);
+      const hasZip = /zip|压缩|打包/iu.test(`${item.body}\n${mailText}`);
+      const firstBodyClause = item.body.replace(/\s+/gu, ' ').split(/[，。；！？\n]/u)[0]?.trim() ?? '';
+      const stepDefs = [
+        {
+          title: firstBodyClause && firstBodyClause.length <= 18 ? firstBodyClause.replace(/^实现/u, '完成') : `完成${shortTitle(item.title)}核心实现`,
+          reason: '依据 eLearning 作业要求',
+          idealMin: 90,
+        },
+        hasReport
+          ? { title: '撰写 PDF 实验报告并补测试截图', reason: '助教邮件要求另交 PDF 报告', idealMin: 60 }
+          : { title: '自测边界用例并核对提交要求', reason: linkedMails.length ? '结合课程邮件核对细节' : '依据 eLearning 提交说明', idealMin: 45 },
+        {
+          title: hasZip ? '打包源码与报告 zip 上传提交' : '核对文件格式并上传 eLearning',
+          reason: hasZip ? '助教邮件要求打包 zip 上传' : '截止前完成平台提交与核验',
+          idealMin: 30,
+        },
+      ];
+      const slots: { from: number; to: number }[] = [];
+      let cursorWin = 0;
+      let cursorTime = windows[0]?.start ?? nowMs;
+      for (const def of stepDefs) {
+        while (cursorWin < windows.length && windows[cursorWin]!.end - Math.max(cursorTime, windows[cursorWin]!.start) < 12 * MIN) {
+          cursorWin++;
+          cursorTime = windows[cursorWin]?.start ?? due;
+        }
+        const win = windows[cursorWin];
+        if (!win) break;
+        const from = Math.max(cursorTime, win.start);
+        const remain = win.end - from;
+        const remainingSteps = stepDefs.length - slots.length;
+        const maxTake = win === windows.at(-1) ? Math.floor(remain / remainingSteps / MIN) * MIN : remain;
+        const dur = Math.max(10 * MIN, Math.min(def.idealMin * MIN, maxTake));
+        if (from + dur > win.end) break;
+        slots.push({ from, to: from + dur });
+        cursorTime = from + dur + (win.end - (from + dur) >= (remainingSteps - 1) * 25 * MIN ? 10 * MIN : 0);
+      }
+      if (!slots.length && windows[0]) {
+        slots.push({ from: windows[0].start, to: Math.min(windows[0].end, windows[0].start + 30 * MIN) });
+      }
+      const tasks: PlanStep[] = slots.map((s, idx) => ({
+        title: stepDefs[Math.min(idx, stepDefs.length - 1)]!.title.slice(0, 20),
+        start: clock(s.from),
+        end: clock(s.to),
+        reason: stepDefs[Math.min(idx, stepDefs.length - 1)]!.reason,
+      }));
+      return { content: JSON.stringify({ tasks }), toolCalls: [] };
+    },
+  };
+}
+
 /**
  * 一轮对话里的作业安排：查资料 → 模型拆步骤 → 写入计划 → 后台整理提交清单 → 截止前提醒。
  * 除了拆步骤，其余都由程序发起，和普通工具调用一样显示在对话里。用户明确说不要的不做。

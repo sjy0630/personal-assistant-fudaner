@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppContext } from '../src/main/app-context';
 import { DemoElearningClient, DemoMailClient, demoLateMail, seedDemoProfile } from '../src/main/demo/demo';
 import type { Channels } from '../src/main/engine/channels';
@@ -126,7 +126,12 @@ describe('演示流程', () => {
   });
 
   it('没有模型时，对话也能回答 DDL 问题', async () => {
-    const reply = await ctx.agent.handleUserMessage('这周有什么 DDL？');
-    expect(reply.content).toContain('截止');
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    try {
+      const reply = await ctx.agent.handleUserMessage('这周有什么 DDL？');
+      expect(reply.content).toContain('截止');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

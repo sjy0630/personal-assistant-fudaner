@@ -14,6 +14,7 @@ import { localDate } from './engine/calendar';
 import { parseFile, parseImageBytes, type ParsedFile } from './library/parse';
 import { buildToday } from './today';
 import { isLocalUrl, OpenAiCompatClient, OpenAiEmbedder } from './ai/llm';
+import { inShanghai, shanghaiTime } from './ai/query-context';
 import { resolveChatReference, safeExternalUrl } from './chat/references';
 import { DocumentPreview } from './library/document-preview';
 
@@ -62,9 +63,123 @@ export function registerIpc(ctx: AppContext, opts: {
     return message;
   });
   handle<Parameters<Api['chat']['history']>, ReturnType<Api['chat']['history']>>('chat.history', async (limit, aroundId) => aroundId ? repo.messagesAround(aroundId, limit ?? 100) : repo.recentMessages(limit ?? 100));
-  handle<Parameters<Api['chat']['send']>, void>('chat.send', async (text, refs) => { await ctx.agent.handleUserMessage(text, refs); });
+  handle<Parameters<Api['chat']['send']>, void>('chat.send', async (text, refs) => {
+    await ctx.agent.handleUserMessage(text, refs);
+    if (repo.listTickets('queued').length > 0) void ctx.executor?.runNext?.().catch(() => undefined);
+  });
   handle('chat.state', async () => ctx.agent.state());
   handle<[string], void>('chat.cancel', async (id) => ctx.agent.cancel(id));
+  handle<Parameters<Api['chat']['openChecklist']>, ReturnType<Api['chat']['openChecklist']>>('chat.openChecklist', async (messageId, ticketId, resourceId) => {
+    const persistResourceId = (resId: string) => {
+      const msg = messageId ? repo.getMessage(messageId) : undefined;
+      if (!msg || msg.role !== 'assistant') return;
+      let changed = false;
+      const nextCalls = msg.toolCalls.map((call) => {
+        if (!call.deliverable?.checklist) return call;
+        const cl = call.deliverable.checklist;
+        if ((ticketId && cl.ticketId === ticketId && cl.resourceId !== resId) || (!cl.resourceId && !cl.ticketId)) {
+          changed = true;
+          return { ...call, deliverable: { ...call.deliverable, checklist: { ...cl, resourceId: resId } } };
+        }
+        return call;
+      });
+      if (changed) {
+        repo.updateMessageToolCalls(msg.id, nextCalls);
+        const updated = repo.getMessage(msg.id);
+        if (updated) opts.onMessageUpdated?.(updated);
+      }
+    };
+    if (resourceId && repo.getResource(resourceId)) return resourceId;
+    if (ticketId) {
+      let ticket = repo.getTicket(ticketId);
+      if (!ticket) throw new Error('对应的清单工单已不存在。');
+      if (ticket.status === 'suggested') {
+        repo.setTicketStatus(ticket.id, 'queued');
+        ticket = repo.getTicket(ticketId);
+      }
+      if (ticket?.status === 'queued') {
+        await ctx.executor?.runNext?.();
+        ticket = repo.getTicket(ticketId);
+      }
+      for (let i = 0; i < 40 && ticket?.status === 'working'; i++) {
+        await new Promise((r) => setTimeout(r, 150));
+        ticket = repo.getTicket(ticketId);
+      }
+      if (ticket?.resultResourceId && repo.getResource(ticket.resultResourceId)) {
+        persistResourceId(ticket.resultResourceId);
+        return ticket.resultResourceId;
+      }
+      throw new Error(ticket?.status === 'failed' ? '清单整理未能完成，请检查模型设置后重试。' : '清单正在后台整理中，请稍候几秒再试。');
+    }
+    throw new Error('这条任务卡没有关联的清单资源。');
+  });
+  handle<Parameters<Api['chat']['updateDeliverableReminder']>, ReturnType<Api['chat']['updateDeliverableReminder']>>('chat.updateDeliverableReminder', async (messageId, toolIndex, atIso) => {
+    if (ctx.agent.state?.()) throw new Error('请等待当前回复完成后再修改提醒。');
+    const updated = repo.db.tx(() => {
+      const message = repo.getMessage(messageId);
+      if (!message || message.role !== 'assistant') throw new Error('未找到对应的任务卡消息。');
+      const target = message.toolCalls[toolIndex];
+      if (!target?.deliverable) throw new Error('这条消息没有可修改的任务卡提醒。');
+      const card = structuredClone(target.deliverable);
+      const prev = card.reminder;
+      if (atIso === null) {
+        if (prev?.id) {
+          if (prev.kind === 'reminder') repo.setReminderEnabled(prev.id, false);
+          else repo.setFollowupStatus(prev.id, 'cancelled');
+        }
+        if (card.itemId) {
+          for (const f of repo.listFollowupsForItem(card.itemId)) {
+            if (f.status === 'pending') repo.setFollowupStatus(f.id, 'cancelled');
+          }
+        }
+        delete card.reminder;
+      } else {
+        const ms = Date.parse(atIso);
+        if (!Number.isFinite(ms) || ms <= Date.now() + 30_000) throw new Error('请选择一个将来的提醒时间。');
+        const item = card.itemId ? repo.getItem(card.itemId) : undefined;
+        const dueMs = item?.dueAt ? Date.parse(item.dueAt) : NaN;
+        if (Number.isFinite(dueMs) && ms > dueMs) throw new Error('提醒时间不能晚于作业截止时间。');
+        const normalizedIso = inShanghai(new Date(ms).toISOString());
+        const shClock = shanghaiTime(new Date(ms).toISOString()).slice(5, 16);
+        let label = `提醒时间 ${shClock}`;
+        if (Number.isFinite(dueMs)) {
+          const diffMin = Math.round((dueMs - ms) / 60_000);
+          label = diffMin >= 60 && diffMin % 60 === 0
+            ? `截止前 ${diffMin / 60} 小时（${shClock}）`
+            : diffMin >= 60
+              ? `截止前 ${(diffMin / 60).toFixed(1).replace(/\.0$/, '')} 小时（${shClock}）`
+              : `截止前 ${Math.max(1, diffMin)} 分钟（${shClock}）`;
+        }
+        const shortName = (item?.title ?? card.title).split(/[：:（(]/u)[0]!.trim() || card.title;
+        if (prev?.kind === 'reminder' && prev.id && repo.getReminder(prev.id)) {
+          repo.rescheduleOnceReminder(prev.id, new Date(ms).toISOString());
+          card.reminder = { id: prev.id, kind: 'reminder', at: normalizedIso, label };
+        } else if (prev?.id && repo.getFollowup(prev.id)) {
+          repo.rescheduleFollowup(prev.id, normalizedIso);
+          card.reminder = { id: prev.id, kind: 'followup', at: normalizedIso, label };
+        } else {
+          if (card.itemId) {
+            for (const f of repo.listFollowupsForItem(card.itemId)) {
+              if (f.status === 'pending') repo.setFollowupStatus(f.id, 'cancelled');
+            }
+          }
+          const created = repo.addFollowup({
+            topic: `${shortName} 交了吗`,
+            dueAt: normalizedIso,
+            itemId: card.itemId,
+            verify: card.itemId ? { type: 'assignment_submitted', itemId: card.itemId } : undefined,
+            fromMsgId: message.id,
+          });
+          card.reminder = { id: created.id, kind: 'followup', at: normalizedIso, label };
+        }
+      }
+      message.toolCalls = message.toolCalls.map((call, idx) => idx === toolIndex ? { ...call, deliverable: card } : call);
+      repo.updateMessageToolCalls(message.id, message.toolCalls);
+      return repo.getMessage(message.id)!;
+    });
+    opts.onMessageUpdated?.(updated);
+    return updated;
+  });
   const activeActions = new Set<string>();
   const decideTicket = (ticketId: string, accept: boolean, feedId?: string) => {
     for (const message of repo.decideSuggestedTicket(ticketId, accept, feedId)) opts.onMessageUpdated?.(message);

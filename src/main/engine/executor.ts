@@ -138,6 +138,42 @@ export class TicketExecutor {
 
   /** 无模型时的模板结果：汇总相关的邮件和事项，保证演示流程完整 */
   private templateResult(ticket: Ticket): string {
+    const assignmentId = /作业 id：([\w-]+)/u.exec(ticket.request)?.[1] ?? '';
+    const assignment = assignmentId ? this.repo.getItem(assignmentId) : undefined;
+    if (assignment?.kind === 'assignment') {
+      const course = assignment.courseId ? this.repo.getCourse(assignment.courseId)?.name : undefined;
+      const linkedMails = this.repo.linksOf(assignment.id).filter((l) => l.item.kind === 'email').map((l) => l.item);
+      const combined = `${assignment.body}\n${linkedMails.map((m) => `${m.title}\n${m.body}`).join('\n')}`;
+      const needReport = /报告|pdf/iu.test(combined);
+      const needScreenshot = /截图|测试结果/u.test(combined);
+      const needZip = /zip|打包|压缩/iu.test(combined);
+      const dueStr = assignment.dueAt ? inShanghai(assignment.dueAt).slice(0, 16).replace('T', ' ') : '以平台显示为准';
+      const checklistLines = [
+        `- [ ] 核心作业成果：${assignment.body.trim() || `完成「${assignment.title}」要求内容`}`,
+        ...(needReport ? [`- [ ] 实验报告（PDF 格式${needScreenshot ? '，含关键测试运行截图' : ''}）`] : []),
+        ...(needZip ? ['- [ ] 按要求将源码与实验报告打包为单个 `.zip` 压缩包（检查目录结构与命名）'] : []),
+        `- [ ] 在截止时间（${dueStr}）前上传至 eLearning 并核实提交状态`,
+      ];
+      const text = [
+        `# ${ticket.title}`,
+        '',
+        `> 课程：${course ?? '本学期课程'} · 作业：${assignment.title} · 截止：${dueStr}`,
+        '',
+        '## 一、提交清单',
+        ...checklistLines,
+        '',
+        '## 二、报告提纲',
+        '1. **实验目标与环境说明**：简述本次作业解决的问题、编译/运行环境与依赖版本。',
+        '2. **核心设计与实现要点**：说明关键数据结构定义、核心接口逻辑与边界条件处理。',
+        `3. **测试验证${needScreenshot ? '与运行截图' : '与结果分析'}**：展示正常样例、边界样例与复杂度/正确性验证。`,
+        '4. **问题排查与实验总结**：记录调试过程中遇到的问题、解决思路与收获。',
+        '',
+        '## 三、信息依据',
+        `- **eLearning**：${assignment.title}（${assignment.body.trim() || '作业详情'}）`,
+        ...linkedMails.map((m) => `- **学生邮箱**：${m.sender ? `${m.sender} ` : ''}《${m.title}》——${(m.aiSummary || m.body).trim().slice(0, 120)}`),
+      ].join('\n');
+      return this.repo.addResource({ title: ticket.title, courseId: assignment.courseId, kind: 'assistant_output', mime: 'text/markdown', text }).id;
+    }
     const words = ticket.request.match(/[一-龥A-Za-z0-9]{3,}/g) ?? [];
     const hits = [...new Map(words.flatMap((w) => this.repo.search(w, ['item', 'resource'])).map((h) => [h.id, h])).values()].slice(0, 8);
     const text = [
