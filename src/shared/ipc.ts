@@ -18,6 +18,8 @@ export interface FudanerApi {
     cancel(messageId: string): Promise<void>;
     undoResult(messageId: string, type: CardRef['type'], id: string): Promise<ChatMessage>;
     quickAction(messageId: string, action: string, payload?: Record<string, unknown>): Promise<void>;
+    openChecklist(messageId: string, ticketId?: string, resourceId?: string): Promise<string>;
+    updateDeliverableReminder(messageId: string, toolIndex: number, atIso: string | null): Promise<ChatMessage>;
   };
   references: { open(ref: Pick<CardRef, 'type' | 'id'>): Promise<import('./types').ReferenceOpenResult> };
   copyText(text: string): Promise<void>;

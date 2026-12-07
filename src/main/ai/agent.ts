@@ -19,6 +19,7 @@ import { lexicalScore } from './memory-recall';
 import { queryArguments, queryRange, queryResultContext, shanghaiTime } from './query-context';
 import { goalReceipt, needsGoalReceipt, focusGoalOperation, goalOperationPrompt, goalOperationTool, goalToolContext, createGoalTurn } from './goal-receipt';
 import { changeNoticeFollows } from '../notices/sync';
+import { createPlanTurn, planCards, assignmentToPlan, templatePlanLlm, type AssignmentPlan } from './assignment-plan';
 
 const MAX_STEPS = 8;
 
@@ -33,6 +34,11 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object') return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
   return JSON.stringify(value);
+}
+
+/** 工具结果压成单行 JSON，界面在有限长度里能读到更多字段 */
+function singleLine(text: string): string {
+  try { return JSON.stringify(JSON.parse(text)); } catch { return text; }
 }
 
 export interface LoopResult {
@@ -56,6 +62,8 @@ export async function runAgentLoop(opts: {
   normalizeToolArgs?: (name: string, args: Record<string, unknown>) => Record<string, unknown>;
   toolContext?: (text: string) => string;
   initialReads?: { name: string; args: Record<string, unknown> }[];
+  /** 某个工具完成后由程序接着发起的调用，和模型发起的一样显示、授权和记录。 */
+  nextCalls?: (result: Awaited<ReturnType<McpHub['call']>>) => Promise<{ name: string; args: Record<string, unknown> }[]>;
   /** 最多模型轮数，默认 MAX_STEPS。 */
   maxSteps?: number;
   /** 只剩最后两轮时追加一次的收尾提示（例如后台工单要求立即保存成果）。 */
@@ -67,6 +75,7 @@ export async function runAgentLoop(opts: {
   const cards: CardRef[] = [];
   let streamedContent = '';
   const readResults = new Map<string, Awaited<ReturnType<McpHub['call']>>>();
+  const queued: { name: string; args: Record<string, unknown> }[] = [];
   const maxSteps = opts.maxSteps ?? MAX_STEPS;
   let noticed = false;
   for (let step = opts.initialReads?.length ? -1 : 0; step < maxSteps; step++) {
@@ -86,6 +95,7 @@ export async function runAgentLoop(opts: {
         if (!hub.isReadOnly(read.name)) throw new Error('预查询只能使用明确标记为只读的工具');
         return { id: `query-${randomUUID()}`, name: read.name, arguments: JSON.stringify(read.args) };
       }) }
+      : queued.length ? { content: '', toolCalls: queued.splice(0).map(call => ({ id: `next-${randomUUID()}`, name: call.name, arguments: JSON.stringify(call.args) })) }
       : await llm.chat(messages, { tools, temperature: 0.5, signal: opts.signal, onDelta: opts.onDelta ? emit : undefined });
     opts.signal?.throwIfAborted();
     if (opts.onDelta && !round && r.content) emit(r.content);
@@ -122,7 +132,7 @@ export async function runAgentLoop(opts: {
       if (cached) repeatedRead = true;
       if (readOnly && res.ok) readResults.set(key, res);
       view.ok = res.ok;
-      view.summary = `${cached ? '复用本轮查询结果：' : ''}${res.text}`.slice(0, 120);
+      view.summary = `${cached ? '复用本轮查询结果：' : ''}${singleLine(res.text)}`.slice(0, 2000);
       calls.push(view);
       if (res.ok && res.server === 'fudaner-local') {
         const created = cardsFromTool(res.tool, res.text);
@@ -131,6 +141,7 @@ export async function runAgentLoop(opts: {
       }
       if (res.ok) opts.onToolResult?.(res);
       opts.onTool?.(view);
+      queued.push(...await opts.nextCalls?.(res) ?? []);
       opts.signal?.throwIfAborted();
       messages.push({ role: 'tool', tool_call_id: tc.id, content: externalData(`${res.server}/${res.tool}`, (opts.toolContext?.(res.text) ?? res.text).slice(0, 12000)) });
       if (opts.imagesFromTool) toolImages.push(...await opts.imagesFromTool(res));
@@ -166,6 +177,7 @@ export async function runAgentLoop(opts: {
 function cardsFromTool(tool: string, text: string): CardRef[] {
   const j = parseJsonLoose<Record<string, unknown>>(text);
   if (!j || Array.isArray(j)) return [];
+  if (tool === 'plan_assignment') return planCards(j as unknown as AssignmentPlan);
   if (tool === 'start_background_task' && typeof j.ticketId === 'string') return [{ type: 'ticket', id: j.ticketId, title: '后台任务', subtitle: '已开始' }];
   if (typeof j.id !== 'string' || !j.id) return [];
   const title = typeof j.title === 'string' ? j.title : undefined;
@@ -284,7 +296,7 @@ export class ChatAgent {
       this.channels.thinking(true);
       const llm = this.router.for('chat');
       if (llm) this.publish();
-      const reply = llm ? await this.withModel(llm, text, refs) : this.withoutModel(text, refs);
+      const reply = llm ? await this.withModel(llm, text, refs) : await this.withoutModel(text, refs);
       this.channels.messagePosted(reply);
       if (llm) void this.extractMemories(userMsg);
       return reply;
@@ -368,6 +380,7 @@ export class ChatAgent {
     const today = buildToday(this.repo);
     const nowIso = new Date().toISOString();
     const policy = createToolPolicy(this.repo, llm);
+    const planTurn = createPlanTurn(this.repo, llm, text, nowIso, { refs, canReadMail: policy.filter('fudan-mail', 'get_mail'), signal: this.active?.controller.signal });
     const platforms = await this.platformStatus().catch(() => []);
     const readOnlyRequest = llm.label.startsWith('local:') && lookupOnly(text) && typeof this.hub.isReadOnly === 'function';
     const scheduleLookup = readOnlyRequest && /ddl|截止|作业|课程|课表|几点|什么课/i.test(text)
@@ -390,6 +403,7 @@ export class ChatAgent {
       this.summarizer.context(),
       standaloneQuery ? '' : recall.earlier,
       recentFactsText(this.repo.getKv<ToolFact[]>('recent_tool_facts', [])),
+      planTurn.instructions,
       readOnlyRequest ? '本轮用户只要求查询，工具仅可读取。先调用相关查询工具；查今天的课程时间与近期DDL可一次调用 get_today。结果足够后立即回答原问题，不创建目标或任务，不写记忆。' : '',
       scheduleLookup ? '日期展示使用工具返回的 dueAtShanghai（上海本地时间），不要再使用原始 dueAt 的UTC小时。课程 state=已结束 必须写出“已结束”。' : '',
       range ? `本轮明确的查询范围：${shanghaiTime(range.from)} 至 ${shanghaiTime(range.to)}（上海时间；校历周日起算）。list_deadlines 的起止时间由程序按此范围校正。` : '',
@@ -425,8 +439,8 @@ export class ChatAgent {
         const denied = policy.authorize(name, args);
         if (denied) return denied;
         if (focusedGoal && !goalOperationTool(name)) return '本轮只处理创建目标、添加任务和核对目标ID，未执行其他操作。';
-        const duplicateGoal = goalTurn?.duplicate(name, args);
-        if (duplicateGoal) return duplicateGoal;
+        const duplicate = goalTurn?.duplicate(name, args) ?? planTurn.duplicate(name, args);
+        if (duplicate) return duplicate;
         if (readOnlyRequest && this.hub.isReadOnly?.(name) !== true) return '本轮仅允许查询，未执行写操作。请根据已查到的数据回答。';
         if (scheduleLookup && !scheduleTools.has(name)) return '本轮课程和DDL查询请使用 get_today、list_deadlines 或 list_assignments。';
         const [server, tool] = name.split('__');
@@ -434,11 +448,12 @@ export class ChatAgent {
       },
       recoverRepeatedReads: true,
       normalizeToolArgs: scheduleLookup ? (name, args) => queryArguments(text, name, args, nowIso) : goalTurn ? (name, args) => goalTurn.normalize(name, args) : undefined,
-      toolContext: scheduleLookup ? result => queryResultContext(result, nowIso) : focusedGoal ? goalToolContext : undefined,
+      toolContext: scheduleLookup ? result => queryResultContext(result, nowIso) : focusedGoal ? goalToolContext : planTurn.reads.length ? planTurn.context : undefined,
       initialReads: standaloneQuery ? [
         ...(/课程|课表|几点|什么课/u.test(text) ? [{ name: 'fudaner_local__get_today', args: {} }] : []),
         ...(/ddl|截止|作业/i.test(text) ? [{ name: 'fudaner_local__list_deadlines', args: range ?? { from: nowIso, to: new Date(Date.parse(nowIso) + 7 * 86_400_000).toISOString() } }] : []),
-      ] : undefined,
+      ] : planTurn.reads.filter((call) => this.hub.isReadOnly?.(call.name)),
+      nextCalls: planTurn.next,
       imagesFromTool: async (result) => {
         const images = await imageContext.fromTool(result);
         run.imageRefs = imageContext.references();
@@ -448,6 +463,7 @@ export class ChatAgent {
       onCards: (cards) => { run.cards = this.repo.prepareUndoCards(cards, run.cards); },
       onToolResult: (result) => {
         goalTurn?.record(result);
+        planTurn.record(result);
         for (const card of readItemCards(this.repo, result)) if (run.itemCards.size < 5) run.itemCards.set(card.id, card);
         // 记下这轮查到的数据，下一轮还能用（敏感工具的结果不记）
         if (!SENSITIVE_TOOLS.includes(result.tool) && !/^(remember|forget|create_|add_|update_|follow_|cancel_|mark_|schedule_|save_|push_|start_|import_|download_)/.test(result.tool)) {
@@ -461,7 +477,9 @@ export class ChatAgent {
         run.view.version++; this.publish(); this.channels.toolProgress(run.view.id, call);
       },
     });
-    const content = receiptMode ? goalReceipt(this.repo, result.cards, text, result.finishReason === 'answer') : result.content || '模型没有返回正文，请重试。';
+    const planned = result.toolCalls.findLast((call) => call.name === 'plan_assignment' && call.ok);
+    if (planned) planned.deliverable = planTurn.card();
+    const content = receiptMode ? goalReceipt(this.repo, result.cards, text, result.finishReason === 'answer') : result.content || planTurn.summary() || '模型没有返回正文，请重试。';
     if (receiptMode) { run.view.content = content; run.view.version++; this.publish(); }
     if (facts.length) {
       const previous = this.repo.getKv<ToolFact[]>('recent_tool_facts', []);
@@ -520,11 +538,16 @@ export class ChatAgent {
   }
 
   /** 没有配置模型时的规则回复，保证演示模式下也能基本使用 */
-  private withoutModel(text: string, refs: CardRef[]): ChatMessage {
+  private async withoutModel(text: string, refs: CardRef[]): Promise<ChatMessage> {
     if (refs.some((ref) => ref.type === 'resource')) {
       return this.repo.addMessage({ role: 'assistant', content: '附件已保存，可以在资源库查看。分析附件需要先到「设置 → 模型」连接大模型；如果附带了图片，请选择支持图片的模型。', refs });
     }
     const now = new Date();
+    const planTarget = assignmentToPlan(this.repo, text, now.toISOString(), refs);
+    if (planTarget) {
+      this.publish();
+      return this.withModel(templatePlanLlm(this.repo, planTarget, now.getTime()), text, refs);
+    }
     if (/ddl|截止|作业|deadline/i.test(text)) {
       const items = this.repo.listItems({ kind: 'assignment', done: false, dueAfter: now.toISOString(), dueBefore: new Date(now.getTime() + 7 * 86_400_000).toISOString() });
       const content = items.length ? `接下来 7 天还没交的作业有 ${items.length} 个：\n${items.map((i) => `· ${i.title}，${fmt(i.dueAt!)} 截止`).join('\n')}` : '接下来 7 天没有没交的作业 🎉';

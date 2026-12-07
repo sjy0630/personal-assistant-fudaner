@@ -17,7 +17,7 @@ ipcRenderer.on('fudaner:event', (_e, channel: string, payload: unknown) => {
 
 /** 只暴露 FudanerApi 定义的接口，渲染进程拿不到 Node / Electron 能力 */
 const api: FudanerApi & { pathForFile(f: File): string } = {
-  chat: { history: call('chat.history'), page: call('chat.page'), send: call('chat.send'), state: call('chat.state'), cancel: call('chat.cancel'), undoResult: call('chat.undoResult'), quickAction: call('chat.quickAction') } as FudanerApi['chat'],
+  chat: { history: call('chat.history'), page: call('chat.page'), send: call('chat.send'), state: call('chat.state'), cancel: call('chat.cancel'), undoResult: call('chat.undoResult'), quickAction: call('chat.quickAction'), openChecklist: call('chat.openChecklist'), updateDeliverableReminder: call('chat.updateDeliverableReminder') } as FudanerApi['chat'],
   references: { open: call('references.open') } as FudanerApi['references'],
   copyText: call('copyText') as FudanerApi['copyText'],
   today: call('today') as FudanerApi['today'],

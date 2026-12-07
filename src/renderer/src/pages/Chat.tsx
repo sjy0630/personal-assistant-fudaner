@@ -6,14 +6,14 @@ import { api, fmtTime } from '../api';
 import { NavIcon } from '../theme/NavIcon';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMarkdown } from './chat/ChatMarkdown';
-import { MessageView, ToolLine } from './chat/MessageView';
+import { MessageView, ToolStepList } from './chat/MessageView';
 import { useChatHistory } from './chat/useChatHistory';
 import { useChatRun } from './chat/useChatRun';
 import type { ChatWorkspace } from './chat/useChatWorkspace';
 import './chat/chat.css';
 
 const PHASE: Record<string, string> = { regular: '平时', course_selection: '开学初', midterm: '期中', pre_exam: '考试周前', exam: '考试周', holiday: '假期' };
-const STARTERS = ['这周有哪些作业要交？', '今天有哪些邮件需要回？', '帮我看看本周目标的进度。'];
+const STARTERS = ['这周 Lab 5 要交，帮我安排一下。', '这周有哪些作业要交？', '今天有哪些邮件需要回？', '帮我看看本周目标的进度。'];
 
 interface ChatPageProps {
   assistantName: string;
@@ -177,17 +177,22 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
             <p className="muted">也可以引用课程内容，或添加一份文件。</p>
             <div>{STARTERS.map((text) => <button key={text} type="button" onClick={() => suggest(text)}>{text}</button>)}</div>
           </div>}
-          {messages.map((message) => <MessageView key={message.id} message={message} assistantName={assistantName} highlighted={location?.id === message.id} open={openReference} busy={busy} />)}
+          {messages.map((message) => <MessageView key={message.id} message={message} assistantName={assistantName} highlighted={location?.id === message.id} open={openReference} goto={goto} busy={busy} />)}
           {run && !location && !messages.some((message) => message.id === run.id) &&
             <article className="msg assistant streaming" data-run-id={run.id} aria-busy="true">
               <div className="meta">{assistantName} · {fmtTime(run.startedAt)}</div>
-              {run.toolCalls.map((tool, index) => <ToolLine key={tool.id ?? index} tool={tool} />)}
+              {run.toolCalls.length > 0 && <ToolStepList tools={run.toolCalls} streaming />}
               {run.content && <div className="bubble"><ChatMarkdown text={run.content} /></div>}
               <span className="generation-status" role="status">{stopping ? '正在停止…' : run.toolCalls.some((tool) => tool.ok === undefined) ? '正在查询…' : run.content ? '正在生成…' : '正在等待模型回复…'}</span>
             </article>}
         </div>
         {!location && !loading && !following && <button className="jump-latest" type="button" onClick={latest}>{unread ? `回到最新 · ${unread} 条新消息` : '回到最新'}</button>}
       </div>
+      {!location && !loading && messages.length > 0 && !messages.some((m) => m.role === 'user') && !run && !workspace.draft.text.trim() && (
+        <div className="chat-quick-starters" aria-label="快捷提问建议">
+          {STARTERS.slice(0, 3).map((text) => <button key={text} type="button" className="ghost" onClick={() => suggest(text)}>{text}</button>)}
+        </div>
+      )}
       <ChatComposer workspace={workspace} assistantName={assistantName} busy={busy} running={!!run} stopping={stopping} error={sendError || runError} send={() => void send()} stop={() => void stop()} open={openReference} />
     </section>
     {today && <TodayPanel today={today} goto={goto} collapsed={todayCollapsed} open={openReference} suggest={suggest} />}

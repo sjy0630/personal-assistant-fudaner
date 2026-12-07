@@ -594,9 +594,9 @@ export class Repo {
     );
     return this.getTask(id)!;
   }
-  addTask(t: { goalId?: string; title: string; dueAt?: string; source: Task['source'] }): Task {
+  addTask(t: { goalId?: string; title: string; dueAt?: string; source: Task['source']; verify?: VerifyCondition }): Task {
     const id = newId();
-    this.db.run('INSERT INTO tasks (id, goal_id, title, due_at, status, source) VALUES (?, ?, ?, ?, ?, ?)', id, t.goalId, t.title, t.dueAt, 'todo', t.source);
+    this.db.run('INSERT INTO tasks (id, goal_id, title, due_at, status, source, verify) VALUES (?, ?, ?, ?, ?, ?, ?)', id, t.goalId, t.title, t.dueAt, 'todo', t.source, t.verify && toJson(t.verify));
     this.indexForSearch('task', id, t.title, '');
     return this.getTask(id)!;
   }
@@ -670,6 +670,14 @@ export class Repo {
   setFollowupStatus(id: string, status: Followup['status']): void {
     this.db.run('UPDATE followups SET status=? WHERE id=?', status, id);
   }
+  getFollowup(id: string): Followup | undefined {
+    const r = this.db.get<Row>('SELECT * FROM followups WHERE id=?', id);
+    return r ? mapFollowup(r) : undefined;
+  }
+  rescheduleFollowup(id: string, dueAt: string): Followup | undefined {
+    this.db.run("UPDATE followups SET due_at=?, status='pending' WHERE id=?", dueAt, id);
+    return this.getFollowup(id);
+  }
 
   // ---------------- 定时提醒 / 定时任务 ----------------
   addReminder(r: Omit<Reminder, 'id' | 'createdAt' | 'nextAt' | 'lastRunAt' | 'enabled'> & { nextAt?: string }): Reminder {
@@ -699,6 +707,11 @@ export class Repo {
   }
   removeReminder(id: string): void {
     this.db.run('DELETE FROM reminders WHERE id = ?', id);
+  }
+  rescheduleOnceReminder(id: string, atIso: string): Reminder | undefined {
+    const repeat: Reminder['repeat'] = { type: 'once', at: atIso };
+    this.db.run('UPDATE reminders SET repeat=?, next_at=?, enabled=1 WHERE id=?', toJson(repeat), atIso, id);
+    return this.getReminder(id);
   }
 
   // ---------------- feed ----------------

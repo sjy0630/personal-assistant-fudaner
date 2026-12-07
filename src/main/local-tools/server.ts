@@ -4,6 +4,7 @@ import type { Repo } from '../db/repo';
 import type { Channels } from '../engine/channels';
 import { buildToday } from '../today';
 import { lexicalScore } from '../ai/memory-recall';
+import { savePlan } from '../ai/assignment-plan';
 import type { Item } from '../../shared/types';
 import type { ImportResult } from '../activities/sync';
 import type { LiteratureQuery, LiteratureRecord } from '../sources/library-search';
@@ -176,6 +177,23 @@ export function createLocalServer(
       return json({ ok: true, kind: item.kind, title: item.title, done: done ?? true, note: '只改了应用里的状态，邮箱和 eLearning 上没有变化' });
     });
 
+    server.registerTool('plan_assignment', {
+      description: '把一份还没交的作业拆成几步并写入课程目标。用户说「帮我安排 Lab 5」「规划一下这份作业」时使用，先查作业要求、相关邮件和空闲时段。一次提交整份计划，不用再逐个 add_task；作业交了以后这些步骤会自动完成。重新安排时再次调用即可，会替换之前没做完的步骤。',
+      inputSchema: {
+        assignment_id: z.string().describe('list_deadlines / list_assignments 返回的真实作业 id'),
+        tasks: z.array(z.object({
+          title: z.string().min(1).max(60).describe('这一步做什么，如「完成双向链表与栈源码」'),
+          start: z.string().describe('开始时间，上海时间 YYYY-MM-DD HH:MM'),
+          end: z.string().describe('结束时间，上海时间 YYYY-MM-DD HH:MM，不晚于作业截止时间'),
+          reason: z.string().max(80).describe('一句话依据，如「助教邮件要求另交 PDF 报告」'),
+        })).min(1).max(6),
+      },
+    }, async (a) => {
+      const plan = savePlan(repo, a);
+      channels.changed('goals');
+      return json(plan);
+    });
+
     server.registerTool('schedule_followup', {
       description: '安排一次跟进：到时间后助理会主动问进展。用户提到计划或承诺时使用（如「今晚写 Lab 5」→ 明早跟进）',
       inputSchema: {
@@ -183,10 +201,18 @@ export function createLocalServer(
         at: z.string().describe('ISO 时间'),
         assignment_item_id: z.string().optional().describe('相关作业的事项 ID；如果作业在平台上已提交，跟进会自动取消'),
       },
-    }, async (a) => json(repo.addFollowup({
-      topic: a.topic, dueAt: a.at, itemId: a.assignment_item_id,
-      verify: a.assignment_item_id ? { type: 'assignment_submitted', itemId: a.assignment_item_id } : undefined,
-    })));
+    }, async (a) => {
+      // 截止前 3 小时系统本来就会提醒一次：跟进约在同一时间时并入那次提醒，不重复打扰
+      const due = Date.parse((a.assignment_item_id && repo.getItem(a.assignment_item_id)?.dueAt) || '');
+      const builtIn = !repo.getKv<string[]>('muted_kinds', []).includes('deadline_3h') && !repo.getSettings().observeRules?.includes('deadline_3h');
+      if (builtIn && Math.abs(Date.parse(a.at) - (due - 3 * 3_600_000)) <= 15 * 60_000) {
+        return json({ topic: a.topic, dueAt: new Date(due - 3 * 3_600_000).toISOString(), note: '截止前 3 小时的提醒已经开着，到时会通知；作业提前交了就不再提醒' });
+      }
+      return json(repo.addFollowup({
+        topic: a.topic, dueAt: a.at, itemId: a.assignment_item_id,
+        verify: a.assignment_item_id ? { type: 'assignment_submitted', itemId: a.assignment_item_id } : undefined,
+      }));
+    });
   }
 
   if (chatOnly) {
