@@ -228,8 +228,10 @@ app.whenReady().then(async () => {
   companion = new CompanionServer({
     ctx,
     port: ctx.repo.getSettings().companion?.port,
+    onMessagePosted: (msg) => send('chat:message', msg),
     onMessageUpdated: (msg) => send('chat:updated', msg),
     onChanged: channels.changed,
+    onCompanionChanged: () => send('companion:changed'),
     onDemoSubmit: async (itemId) => {
       const target = itemId
         ? ctx.repo.getItem(itemId)
