@@ -43,6 +43,7 @@ export function App() {
   const [onboarding, setOnboarding] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [assistantName, setAssistantName] = useState('旦旦');
+  const [demoMode, setDemoMode] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [chatLocation, setChatLocation] = useState<{ id: string } | null>(null);
@@ -60,6 +61,7 @@ export function App() {
       const [settings, profile] = await Promise.all([api.settings.get(), api.profile.get()]);
       setCompleted(!!settings.onboardingCompleted);
       setOnboarding(!settings.onboardingCompleted);
+      setDemoMode(!!settings.demoMode);
       setAssistantName(profile.assistantName);
       setReady(true);
     } catch { setBootError(true); }
@@ -67,6 +69,9 @@ export function App() {
   useEffect(() => { void load(); }, []);
   useEffect(() => api.on('chat:cleared', () => { resetWorkspace(); setChatLocation(null); setReferenceDetail(null); }), [resetWorkspace]);
   useEffect(() => {
+    if (ready && !onboarding && page !== 'settings') {
+      void api.settings.get().then((s) => setDemoMode(!!s.demoMode)).catch(() => undefined);
+    }
     if (ready && !onboarding && page === 'chat') void api.profile.get().then((p) => setAssistantName(p.assistantName)).catch(() => undefined);
   }, [ready, onboarding, page]);
 
@@ -126,6 +131,16 @@ export function App() {
         ))}
         </div>
         <div className="nav-spacer" />
+        {demoMode && (
+          <button
+            type="button"
+            className="demo-mode-badge"
+            onClick={() => navigate('settings')}
+            title="当前使用虚构演示数据，点击到「设置 → 开发者」切换或重置"
+          >
+            演示模式 · 虚构数据
+          </button>
+        )}
         <button className={page === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('settings')} title="设置" aria-label="设置" aria-current={page === 'settings' ? 'page' : undefined}>
           <span className="nav-icon"><NavIcon name="settings" /></span>
           <span className="nav-label">设置</span>

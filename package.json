@@ -2,8 +2,8 @@
   "name": "fudaner",
   "version": "0.1.0",
   "private": true,
-  "description": "Fudaner：懂复旦的 AI 私人助理（学生自制，非官方产品）",
-  "author": "Fudaner Team",
+  "description": "DAWN（旦知）：懂复旦的本地优先 AI 私人助理（学生自制，非官方产品）",
+  "author": "DAWN Team",
   "license": "MIT",
   "main": "out/main/index.js",
   "workspaces": [

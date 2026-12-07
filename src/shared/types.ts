@@ -383,6 +383,15 @@ export interface Settings {
   externalMcp?: ExternalMcpConfig[];
   /** 局域网手机伴侣服务配置（默认关闭，用户手动开启） */
   companion?: { enabled: boolean; port?: number };
+  /** 手机通知推送通道（企业微信/飞书/Server酱，只推「必须打扰」摘要，默认关闭） */
+  push?: PushChannelConfig;
+}
+
+export interface PushChannelConfig {
+  enabled: boolean;
+  provider: 'feishu' | 'wecom' | 'serverchan';
+  /** Webhook URL 或 Server酱 SendKey */
+  target: string;
 }
 
 export interface CompanionDevice {

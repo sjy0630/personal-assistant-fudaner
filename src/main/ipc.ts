@@ -569,6 +569,15 @@ export function registerIpc(ctx: AppContext, opts: {
     opts.companion.revokeDevice(id);
     return opts.companion.status();
   });
+  handle<[import('../shared/types').PushChannelConfig?], void>('companion.testPush', async (config) => {
+    const cfg = config ?? repo.getSettings().push;
+    if (!cfg) throw new Error('请先填写手机通知推送通道配置。');
+    const { sendPushNotification } = await import('./companion/push');
+    await sendPushNotification(cfg, {
+      title: 'DAWN（旦知）测试通知',
+      body: '手机推送通道已连通：之后仅在主动引擎判定为「必须打扰」时推送摘要，不外传邮件正文。',
+    });
+  });
 
   handle('dev.wipe', wipe);
   handle('dev.demoSubmitNext', async () => {

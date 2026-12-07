@@ -115,6 +115,7 @@ export interface FudanerApi {
     setEnabled(enabled: boolean): Promise<import('./types').CompanionStatus>;
     createPairing(): Promise<import('./types').CompanionPairing>;
     revokeDevice(id: string): Promise<import('./types').CompanionStatus>;
+    testPush(config?: import('./types').PushChannelConfig): Promise<void>;
   };
   dev: { setDemoPhase(phase: string): Promise<void>; tick(): Promise<void>; wipe(): Promise<void>; demoSubmitNext(): Promise<void>; demoNewMail(): Promise<void>; demoTriggerReminder(): Promise<void>; resetDemo(): Promise<void> };
   /** 主进程推送的事件 */

@@ -41,6 +41,7 @@ const api: FudanerApi & { pathForFile(f: File): string } = {
   companion: {
     status: call('companion.status'), setEnabled: call('companion.setEnabled'),
     createPairing: call('companion.createPairing'), revokeDevice: call('companion.revokeDevice'),
+    testPush: call('companion.testPush'),
   } as FudanerApi['companion'],
   dev: {
     setDemoPhase: call('dev.setDemoPhase'), tick: call('dev.tick'), wipe: call('dev.wipe'),

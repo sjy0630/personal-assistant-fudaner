@@ -217,4 +217,44 @@ describe('局域网手机伴侣与演示推进', () => {
     expect(saved.ok).toBe(true);
     expect(ctx.repo.listTasks().some((t) => t.id === saved.task.id)).toBe(true);
   });
+
+  it('手机推送通道（飞书/企微/Server酱）仅发送精简摘要并校验地址合法性', async () => {
+    const { sendPushNotification, sanitizePushSummary } = await import('../src/main/companion/push');
+    const summary = sanitizePushSummary('第一行提醒\n第二行补充\n第三行邮件长正文不应外传'.repeat(10), 40);
+    expect(summary.length).toBeLessThanOrEqual(40);
+
+    const calls: { url: string; body: string }[] = [];
+    const mockFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), body: String(init?.body ?? '') });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    await sendPushNotification(
+      { enabled: true, provider: 'feishu', target: 'https://open.feishu.cn/open-apis/bot/v2/hook/abc-123' },
+      { title: 'DAWN 提醒', body: 'Lab 5 还有 3 小时截止' },
+      mockFetch,
+    );
+    expect(calls[0]!.url).toContain('open.feishu.cn');
+    expect(calls[0]!.body).toContain('Lab 5 还有 3 小时截止');
+
+    await sendPushNotification(
+      { enabled: true, provider: 'wecom', target: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xyz-789' },
+      { title: 'DAWN 提醒', body: 'Lab 5 还有 3 小时截止' },
+      mockFetch,
+    );
+    expect(calls[1]!.url).toContain('qyapi.weixin.qq.com');
+
+    await sendPushNotification(
+      { enabled: true, provider: 'serverchan', target: 'SCT1234567890abcdef' },
+      { title: 'DAWN 提醒', body: 'Lab 5 还有 3 小时截止' },
+      mockFetch,
+    );
+    expect(calls[2]!.url).toBe('https://sctapi.ftqq.com/SCT1234567890abcdef.send');
+
+    await expect(sendPushNotification(
+      { enabled: true, provider: 'feishu', target: 'https://evil.example.com/hook' },
+      { title: 'x', body: 'y' },
+      mockFetch,
+    )).rejects.toThrow('飞书');
+  });
 });
