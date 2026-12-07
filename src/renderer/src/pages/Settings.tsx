@@ -6,11 +6,12 @@ import { ActivitySettings } from './settings/ActivitySettings';
 import { ExternalSettings } from './settings/ExternalSettings';
 import { PersonalSettings } from './settings/PersonalSettings';
 import { AssistantSettings } from './settings/AssistantSettings';
+import { MobileSettings } from './settings/MobileSettings';
 import { DeveloperSettings } from './settings/DeveloperSettings';
 import styles from './settings/Settings.module.css';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../theme';
 
-type Tab = 'model' | 'accounts' | 'activities' | 'external' | 'me' | 'assistant' | 'decisions' | 'dev';
+type Tab = 'model' | 'accounts' | 'activities' | 'external' | 'me' | 'assistant' | 'mobile' | 'decisions' | 'dev';
 const TABS: ReadonlyArray<readonly [Tab, string]> = [
   ['model', '模型'],
   ['accounts', '复旦账号'],
@@ -18,6 +19,7 @@ const TABS: ReadonlyArray<readonly [Tab, string]> = [
   ['external', '扩展服务'],
   ['me', '关于我'],
   ['assistant', '助理'],
+  ['mobile', '手机'],
   ['decisions', '主动决策'],
   ['dev', '开发者'],
 ];
@@ -127,6 +129,7 @@ export function SettingsPage({
         {tab === 'external' && <ExternalSettings {...props} />}
         {tab === 'me' && <PersonalSettings {...props} />}
         {tab === 'assistant' && <AssistantSettings {...props} />}
+        {tab === 'mobile' && <MobileSettings {...props} />}
         {tab === 'dev' && <DeveloperSettings {...props} />}
         {tab === 'decisions' && <DecisionsTab />}
       </div>

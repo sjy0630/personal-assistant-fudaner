@@ -104,14 +104,14 @@ export function App() {
     return () => { offNav(); window.removeEventListener('keydown', onKey); };
   }, [navigate]);
 
-  if (!ready) return <main className="page"><h1>Fudaner</h1>{bootError ? <><p role="alert">无法读取本机配置，请重试。</p><button onClick={() => void load()}>重试</button></> : <p role="status">正在准备你的助理…</p>}</main>;
+  if (!ready) return <main className="page"><h1>DAWN（旦知）</h1>{bootError ? <><p role="alert">无法读取本机配置，请重试。</p><button onClick={() => void load()}>重试</button></> : <p role="status">正在准备你的助理…</p>}</main>;
   if (onboarding) return <OnboardingPage onComplete={() => { setCompleted(true); setOnboarding(false); setPage('chat'); }} onClose={completed ? () => { setOnboarding(false); setPage('settings'); } : undefined} />;
 
   return (
     <div className="app">
       <nav className={`nav${layout.leftCollapsed ? ' nav--collapsed' : ''}`} aria-label="主导航">
         <div className="nav-header">
-          <div className="nav-brand">Fudaner</div>
+          <div className="nav-brand">DAWN（旦知）</div>
           <button className="sidebar-toggle" type="button" onClick={() => toggle('leftCollapsed')} aria-label={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} title={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} aria-expanded={!layout.leftCollapsed} aria-controls="navigation-items">
             <NavIcon name={layout.leftCollapsed ? 'expand-left' : 'collapse-left'} />
           </button>

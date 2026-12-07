@@ -110,7 +110,13 @@ export interface FudanerApi {
   };
   decisions(limit?: number): Promise<{ evals: EvalRecord[]; budget: { date: string; budget: number; spent: number; phase: string } }>;
   tickets(): Promise<Ticket[]>;
-  dev: { setDemoPhase(phase: string): Promise<void>; tick(): Promise<void>; wipe(): Promise<void>; demoSubmitNext(): Promise<void>; demoNewMail(): Promise<void>; resetDemo(): Promise<void> };
+  companion: {
+    status(): Promise<import('./types').CompanionStatus>;
+    setEnabled(enabled: boolean): Promise<import('./types').CompanionStatus>;
+    createPairing(): Promise<import('./types').CompanionPairing>;
+    revokeDevice(id: string): Promise<import('./types').CompanionStatus>;
+  };
+  dev: { setDemoPhase(phase: string): Promise<void>; tick(): Promise<void>; wipe(): Promise<void>; demoSubmitNext(): Promise<void>; demoNewMail(): Promise<void>; demoTriggerReminder(): Promise<void>; resetDemo(): Promise<void> };
   /** 主进程推送的事件 */
   on(channel: FudanerEvent, cb: (payload: unknown) => void): () => void;
 }

@@ -13,12 +13,11 @@ import type { Course, CourseSlot } from '../../shared/types';
 const H = 3_600_000;
 const D = 24 * H;
 
+const shanghaiDate = (d: Date) => d.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false }).slice(0, 10);
+
 function at(now: Date, offsetMs: number, hhmm?: string): string {
   const d = new Date(now.getTime() + offsetMs);
-  if (hhmm) {
-    const [h, m] = hhmm.split(':').map(Number);
-    d.setHours(h, m, 0, 0);
-  }
+  if (hhmm) return new Date(`${shanghaiDate(d)}T${hhmm}:00+08:00`).toISOString();
   return d.toISOString();
 }
 
@@ -146,7 +145,7 @@ export class DemoMailClient implements MailClient {
  * 课表按「今天是星期几」生成，保证演示当天有课：上午数分、下午数据结构，15:10 之后空闲。
  */
 export function applyDemoCourseExtras(repo: Repo, now: Date): void {
-  const wd = ((now.getDay() + 6) % 7) + 1;
+  const wd = ((new Date(`${shanghaiDate(now)}T12:00:00+08:00`).getDay() + 6) % 7) + 1;
   const day = (k: number) => ((wd - 1 + k) % 7) + 1;
   const final = (k: number) => at(now, (45 + k) * D, '08:30');
   const extras: Record<string, { schedule: CourseSlot[]; assessments: NonNullable<Course['assessments']> }> = {
@@ -185,4 +184,51 @@ export function seedDemoProfile(repo: Repo): void {
   repo.addMemory({ type: 'interest', content: '对 AI 方向的讲座感兴趣', source: 'manual' });
   repo.addMemory({ type: 'preference', content: '晚上 11 点后不想安排任务', source: 'manual' });
   repo.setKv('demo_seeded', true);
+}
+
+/** 演示模式下的初始资源库内容（避免演示时资源库空白），幂等执行。 */
+export function seedDemoResources(repo: Repo): void {
+  if (repo.getKv('demo_resources_seeded', false) || repo.listResources().length > 0) return;
+  const byCode = (code: string) => repo.listCourses().find((c) => c.code === code)?.id;
+  repo.addResource({
+    title: '数据结构 第5讲：双向链表与栈 讲义',
+    courseId: byCode('COMP130004.01'),
+    kind: 'upload',
+    mime: 'text/markdown',
+    text: [
+      '# 第5讲：双向链表与栈',
+      '',
+      '## 核心要点',
+      '- 哨兵头尾节点可消除空链表与首尾边界分支。',
+      '- `push` / `pop` / `top` 均要求 $O(1)$ 时间复杂度，注意空栈异常与析构内存释放。',
+      '- 建议覆盖空表插入、单节点删除、连续入栈出栈与大规模随机压力测试。',
+    ].join('\n'),
+  });
+  repo.addResource({
+    title: '数学分析 III 期中常考定理速查',
+    courseId: byCode('MATH120003.02'),
+    kind: 'upload',
+    mime: 'text/markdown',
+    text: [
+      '# 数学分析 III 期中复习要点',
+      '',
+      '- 多元函数可微性与偏导数连续的充分条件',
+      '- 隐函数存在定理与雅可比行列式非零条件',
+      '- 条件极值与拉格朗日乘数法常见题型',
+    ].join('\n'),
+  });
+  repo.addResource({
+    title: '学术英语写作 Essay Draft 2 结构模板',
+    courseId: byCode('ENGL110025.03'),
+    kind: 'upload',
+    mime: 'text/markdown',
+    text: [
+      '# Academic Essay Draft 2 Checklist',
+      '',
+      '1. **Thesis Statement**: Clear, arguable claim at the end of Introduction.',
+      '2. **Topic Sentences**: Each body paragraph maps back to one sub-claim.',
+      '3. **Citations**: Consistent APA 7th formatting for all secondary sources.',
+    ].join('\n'),
+  });
+  repo.setKv('demo_resources_seeded', true);
 }

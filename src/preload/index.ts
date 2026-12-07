@@ -38,9 +38,14 @@ const api: FudanerApi & { pathForFile(f: File): string } = {
   treehole: { status: call('treehole.status'), login: call('treehole.login'), logout: call('treehole.logout') } as FudanerApi['treehole'],
   decisions: call('decisions') as FudanerApi['decisions'],
   tickets: call('tickets') as FudanerApi['tickets'],
+  companion: {
+    status: call('companion.status'), setEnabled: call('companion.setEnabled'),
+    createPairing: call('companion.createPairing'), revokeDevice: call('companion.revokeDevice'),
+  } as FudanerApi['companion'],
   dev: {
     setDemoPhase: call('dev.setDemoPhase'), tick: call('dev.tick'), wipe: call('dev.wipe'),
-    demoSubmitNext: call('dev.demoSubmitNext'), demoNewMail: call('dev.demoNewMail'), resetDemo: call('dev.resetDemo'),
+    demoSubmitNext: call('dev.demoSubmitNext'), demoNewMail: call('dev.demoNewMail'),
+    demoTriggerReminder: call('dev.demoTriggerReminder'), resetDemo: call('dev.resetDemo'),
   } as FudanerApi['dev'],
   on(channel, cb) {
     if (channel === 'navigate') {
