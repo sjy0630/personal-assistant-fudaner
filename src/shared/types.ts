@@ -399,6 +399,7 @@ export interface CompanionDevice {
   name: string;
   createdAt: string;
   lastSeenAt: string;
+  online?: boolean;
 }
 
 export interface CompanionPairing {

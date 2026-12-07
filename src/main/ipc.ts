@@ -367,11 +367,13 @@ export function registerIpc(ctx: AppContext, opts: {
   handle('profile.get', async () => repo.getProfile());
   handle<[object], void>('profile.set', async (p) => repo.setProfile(p));
 
-  // 设置：返回给界面时隐藏 API Key
+  // 设置：返回给界面时隐藏 API Key 与推送通道密钥（防止演示录屏泄漏）
   handle('settings.get', async () => {
     const s = repo.getSettings();
     const mask = (m?: { apiKey: string }) => (m ? { ...m, apiKey: m.apiKey ? '••••••' + m.apiKey.slice(-4) : '' } : m);
-    return { ...s, cloud: mask(s.cloud), local: mask(s.local), embedding: mask(s.embedding) };
+    const maskPush = (p?: import('../shared/types').PushChannelConfig) =>
+      p ? { ...p, target: p.target ? (p.target.length <= 4 ? '••••••' : '••••••' + p.target.slice(-4)) : '' } : p;
+    return { ...s, cloud: mask(s.cloud), local: mask(s.local), embedding: mask(s.embedding), push: maskPush(s.push) };
   });
   handle<[Record<string, unknown>], void>('settings.set', async (patch) => {
     const cur = repo.getSettings();
@@ -381,6 +383,14 @@ export function registerIpc(ctx: AppContext, opts: {
     for (const k of ['cloud', 'local', 'embedding'] as const) {
       const m = patch[k] as { apiKey?: string } | undefined;
       if (m?.apiKey?.startsWith('••••••')) m.apiKey = cur[k]?.apiKey;
+    }
+    const nextPush = patch.push as import('../shared/types').PushChannelConfig | undefined;
+    if (nextPush?.target?.startsWith('••••••')) {
+      if (cur.push && cur.push.provider === nextPush.provider && cur.push.target) {
+        nextPush.target = cur.push.target;
+      } else {
+        throw new Error('切换推送通道后，请重新填写对应的 Webhook 地址或 SendKey。');
+      }
     }
     repo.setSettings(patch);
     opts.restartScheduler();
@@ -555,23 +565,36 @@ export function registerIpc(ctx: AppContext, opts: {
     else await opts.companion.stop();
     return opts.companion.status();
   });
-  handle('companion.createPairing', async () => {
+  handle<[string?], ReturnType<Api['companion']['createPairing']>>('companion.createPairing', async (baseUrl) => {
     if (!opts.companion) throw new Error('当前环境未启用局域网手机伴侣服务。');
     if (!opts.companion.running) {
       const prev = repo.getSettings().companion ?? { enabled: false };
       repo.setSettings({ companion: { ...prev, enabled: true } });
       await opts.companion.start();
     }
-    return opts.companion.createPairing();
+    return opts.companion.createPairing(baseUrl);
   });
   handle<[string], ReturnType<Api['companion']['revokeDevice']>>('companion.revokeDevice', async (id) => {
     if (!opts.companion) return { enabled: !!repo.getSettings().companion?.enabled, running: false, port: 0, urls: [], devices: [] };
     opts.companion.revokeDevice(id);
     return opts.companion.status();
   });
+  handle<[], ReturnType<Api['companion']['revokeAllDevices']>>('companion.revokeAllDevices', async () => {
+    if (!opts.companion) return { enabled: !!repo.getSettings().companion?.enabled, running: false, port: 0, urls: [], devices: [] };
+    opts.companion.revokeAllDevices();
+    return opts.companion.status();
+  });
   handle<[import('../shared/types').PushChannelConfig?], void>('companion.testPush', async (config) => {
-    const cfg = config ?? repo.getSettings().push;
+    const stored = repo.getSettings().push;
+    let cfg = config ?? stored;
     if (!cfg) throw new Error('请先填写手机通知推送通道配置。');
+    if (cfg.target.startsWith('••••••')) {
+      if (stored && stored.provider === cfg.provider && stored.target) {
+        cfg = { ...cfg, target: stored.target };
+      } else {
+        throw new Error('请重新填写对应的 Webhook 地址或 SendKey 后再测试。');
+      }
+    }
     const { sendPushNotification } = await import('./companion/push');
     await sendPushNotification(cfg, {
       title: 'DAWN（旦知）测试通知',

@@ -37,8 +37,10 @@ export interface CompanionServerDeps {
   ctx: AppContext;
   /** 演示模式下手机点「已交」时触发模拟提交闭环 */
   onDemoSubmit?: (itemId?: string) => Promise<void>;
+  onMessagePosted?: (msg: unknown) => void;
   onMessageUpdated?: (msg: unknown) => void;
   onChanged?: (what: 'feed' | 'goals' | 'library' | 'platforms') => void;
+  onCompanionChanged?: () => void;
   /** 默认监听 0.0.0.0；测试中可指定 127.0.0.1 */
   host?: string;
   /** 默认端口 38421；测试中可指定 0（随机端口） */
@@ -62,18 +64,36 @@ function randomCode(len = 6): string {
   return out;
 }
 
-/** 列出本机可用的局域网 IPv4 地址（排除 loopback 和 link-local）。 */
-export function listLanAddresses(): string[] {
-  const ifaces = networkInterfaces();
-  const ips: string[] = [];
-  for (const entries of Object.values(ifaces)) {
+/**
+ * 列出本机可用的局域网 IPv4 地址（排除 loopback 和 link-local），
+ * 并优先把真实 Wi-Fi / 手机热点（192.168.*、172.20.10.*、WLAN）排在前面，
+ * 将 Clash TUN（198.18.*）与 WSL / Docker / vEthernet 虚拟网卡排在末尾，防止扫码连入虚拟网段。
+ */
+export function rankLanInterfaces(ifaces: ReturnType<typeof networkInterfaces>): string[] {
+  const candidates: { ip: string; score: number }[] = [];
+  for (const [name, entries] of Object.entries(ifaces)) {
     for (const info of entries ?? []) {
       if (info.family !== 'IPv4' || info.internal) continue;
-      if (info.address.startsWith('169.254.')) continue;
-      ips.push(info.address);
+      const ip = info.address;
+      if (ip.startsWith('169.254.')) continue;
+      let score = 50;
+      const lower = name.toLowerCase();
+      if (/wi-?fi|wlan|无线|热点|local area connection\*/i.test(lower)) score += 40;
+      if (ip.startsWith('192.168.') || ip.startsWith('172.20.10.')) score += 30;
+      else if (ip.startsWith('10.')) score += 20;
+      if (ip.startsWith('198.18.') || /clash|meta|tun|tap|vpn|tailscale|zerotier|vethernet|wsl|docker|vmware|vbox/i.test(lower)) {
+        score -= 65;
+      }
+      candidates.push({ ip, score });
     }
   }
-  return ips.length ? ips : ['127.0.0.1'];
+  candidates.sort((a, b) => b.score - a.score || a.ip.localeCompare(b.ip));
+  const unique = [...new Set(candidates.map((c) => c.ip))];
+  return unique.length ? unique : ['127.0.0.1'];
+}
+
+export function listLanAddresses(): string[] {
+  return rankLanInterfaces(networkInterfaces());
 }
 
 /** 从群通知文本中确定性提取课程、任务、截止时间与提交方式（无模型时也可使用）。 */
@@ -147,7 +167,7 @@ export class CompanionServer {
   private server: Server | null = null;
   private boundPort = 0;
   private pending: PendingPairing | null = null;
-  private sseClients = new Set<ServerResponse>();
+  private sseClients = new Map<ServerResponse, string>();
   private heartbeat: NodeJS.Timeout | null = null;
 
   constructor(private readonly deps: CompanionServerDeps) {}
@@ -161,14 +181,45 @@ export class CompanionServer {
 
   private saveDevices(devices: StoredDevice[]): void {
     this.deps.ctx.repo.setKv(DEVICES_KV, devices);
+    this.deps.onCompanionChanged?.();
   }
 
   listDevices(): CompanionDevice[] {
-    return this.storedDevices().map(({ id, name, createdAt, lastSeenAt }) => ({ id, name, createdAt, lastSeenAt }));
+    const onlineIds = new Set(this.sseClients.values());
+    return this.storedDevices().map(({ id, name, createdAt, lastSeenAt }) => ({
+      id,
+      name,
+      createdAt,
+      lastSeenAt,
+      online: onlineIds.has(id),
+    }));
   }
 
   revokeDevice(id: string): void {
     this.saveDevices(this.storedDevices().filter((d) => d.id !== id));
+    for (const [res, devId] of this.sseClients.entries()) {
+      if (devId === id) {
+        try {
+          res.write(`event: revoked\ndata: ${JSON.stringify({ id })}\n\n`);
+          res.end();
+        } catch { /* ignore */ }
+        this.sseClients.delete(res);
+      }
+    }
+    this.deps.onCompanionChanged?.();
+  }
+
+  revokeAllDevices(): void {
+    this.saveDevices([]);
+    for (const [res, devId] of this.sseClients.entries()) {
+      try {
+        res.write(`event: revoked\ndata: ${JSON.stringify({ id: devId })}\n\n`);
+        res.end();
+      } catch { /* ignore */ }
+    }
+    this.sseClients.clear();
+    this.pending = null;
+    this.deps.onCompanionChanged?.();
   }
 
   urls(): string[] {
@@ -218,16 +269,17 @@ export class CompanionServer {
     }
     this.server = srv;
     this.heartbeat = setInterval(() => {
-      for (const client of this.sseClients) {
+      for (const client of this.sseClients.keys()) {
         try { client.write(': ping\n\n'); } catch { this.sseClients.delete(client); }
       }
     }, 15_000);
+    this.heartbeat.unref?.();
     return this.status();
   }
 
   async stop(): Promise<void> {
     if (this.heartbeat) { clearInterval(this.heartbeat); this.heartbeat = null; }
-    for (const client of this.sseClients) {
+    for (const client of this.sseClients.keys()) {
       try { client.end(); } catch { /* ignore */ }
     }
     this.sseClients.clear();
@@ -239,13 +291,16 @@ export class CompanionServer {
     await new Promise<void>((resolve) => srv.close(() => resolve()));
   }
 
-  /** 生成 5 分钟有效的一次性配对码与二维码 SVG */
-  createPairing(): CompanionPairing {
+  /** 生成 5 分钟有效的一次性配对码与二维码 SVG（可选指定本机某块网卡的局域网地址） */
+  createPairing(preferredBaseUrl?: string): CompanionPairing {
     if (!this.running) throw new Error('请先开启局域网手机伴侣服务。');
     const code = randomCode(6);
     const expiresAt = Date.now() + PAIR_TTL_MS;
     this.pending = { code, expiresAt };
-    const baseUrl = this.urls()[0] ?? `http://127.0.0.1:${this.boundPort}`;
+    const allowed = new Set([...this.urls(), `http://127.0.0.1:${this.boundPort}`]);
+    const cleanPreferred = preferredBaseUrl?.trim().replace(/\/+$/, '');
+    const baseUrl = (cleanPreferred && allowed.has(cleanPreferred) ? cleanPreferred : this.urls()[0])
+      ?? `http://127.0.0.1:${this.boundPort}`;
     const url = `${baseUrl}/?pair=${encodeURIComponent(code)}`;
     return {
       code,
@@ -259,7 +314,7 @@ export class CompanionServer {
   broadcast(event: string, data: unknown): void {
     if (!this.sseClients.size) return;
     const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const client of this.sseClients) {
+    for (const client of this.sseClients.keys()) {
       try { client.write(payload); } catch { this.sseClients.delete(client); }
     }
   }
@@ -303,7 +358,7 @@ export class CompanionServer {
       const path = url.pathname;
       const method = (req.method ?? 'GET').toUpperCase();
 
-      if (method === 'GET' && (path === '/' || path === '/m')) {
+      if (method === 'GET' && (path === '/' || path === '/m' || path === '/mobile.html')) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(renderMobileCompanionHtml());
         return;
@@ -350,8 +405,12 @@ export class CompanionServer {
           Connection: 'keep-alive',
         });
         res.write(`event: connected\ndata: ${JSON.stringify({ deviceId: device.id })}\n\n`);
-        this.sseClients.add(res);
-        req.on('close', () => { this.sseClients.delete(res); });
+        this.sseClients.set(res, device.id);
+        this.deps.onCompanionChanged?.();
+        req.on('close', () => {
+          this.sseClients.delete(res);
+          this.deps.onCompanionChanged?.();
+        });
         return;
       }
 
@@ -378,8 +437,8 @@ export class CompanionServer {
         const interrupted = scope.filter((e) => e.decision === 'chat_notify' || e.decision === 'chat').length;
         this.json(res, 200, {
           date,
-          budget: b.budget,
-          spent: b.spent,
+          budget: Math.round(b.budget * 10) / 10,
+          spent: Math.round(b.spent * 10) / 10,
           phase: b.phase,
           totalEvents,
           passedGate,
@@ -400,12 +459,30 @@ export class CompanionServer {
         return;
       }
 
+      const itemSubmitMatch = /^\/api\/items\/([^/]+)\/submit$/u.exec(path);
+      if (method === 'POST' && itemSubmitMatch) {
+        const itemId = decodeURIComponent(itemSubmitMatch[1]!);
+        const result = await this.handleMobileAction('', 'submitted', { itemId });
+        this.json(res, 200, result);
+        return;
+      }
+
       if (method === 'POST' && path === '/api/chat/send') {
         const body = await this.readJson(req);
         const text = String(body.text ?? '').trim();
         if (!text) { this.json(res, 400, { error: '请输入要问的问题' }); return; }
         const reply = await this.deps.ctx.agent.handleUserMessage(text);
+        if (repo.listTickets('queued').length > 0) {
+          void this.deps.ctx.executor?.runNext?.().catch(() => undefined);
+        }
         this.json(res, 200, { message: reply });
+        return;
+      }
+
+      if (method === 'POST' && path === '/api/chat/cancel') {
+        const activeId = this.deps.ctx.agent.state()?.id;
+        if (activeId) this.deps.ctx.agent.cancel(activeId);
+        this.json(res, 200, { ok: true });
         return;
       }
 
@@ -495,12 +572,53 @@ export class CompanionServer {
     }
 
     if (action === 'submitted') {
+      const beforeIds = new Set(repo.recentMessages(10).map((m) => m.id));
+      const targetItem = itemId
+        ? repo.getItem(itemId)
+        : repo.listItems({ kind: 'assignment', done: false, limit: 1 })[0];
+      if (targetItem) {
+        const existingTask = repo.taskForItem(targetItem.id);
+        if (existingTask && repo.remindersSent(existingTask.id).length === 0) {
+          repo.markReminderSent(existingTask.id, 'deadline_3h');
+        }
+      }
       markActionsUsed();
       if (repo.getSettings().demoMode && this.deps.onDemoSubmit) {
-        await this.deps.onDemoSubmit(itemId);
+        await this.deps.onDemoSubmit(targetItem?.id ?? itemId);
       } else {
-        await this.deps.ctx.syncAll(new Date(), { force: true });
-        await this.deps.ctx.engine.tick();
+        await this.deps.ctx.syncAll(new Date(), { force: true }).catch(() => undefined);
+        await this.deps.ctx.engine.tick().catch(() => undefined);
+      }
+      if (targetItem) {
+        repo.markItemDone(targetItem.id, true);
+        const itemTask = repo.taskForItem(targetItem.id);
+        if (itemTask && itemTask.status === 'todo') repo.setTaskStatus(itemTask.id, 'done');
+        for (const t of repo.listTasks({})) {
+          if (t.status === 'todo' && t.verify?.type === 'assignment_submitted' && t.verify.itemId === targetItem.id) {
+            repo.setTaskStatus(t.id, 'done', 'platform');
+          }
+        }
+        repo.cancelFollowupsForItem(targetItem.id);
+        const shortName = targetItem.title.split(/[：:（(]/)[0]?.trim() || targetItem.title;
+        for (const rem of repo.listReminders()) {
+          if (rem.enabled && rem.repeat.type === 'once' && (rem.title.includes(shortName) || rem.prompt?.includes(shortName))) {
+            repo.setReminderEnabled(rem.id, false);
+          }
+        }
+        const newMsgs = repo.recentMessages(10).filter((m) => !beforeIds.has(m.id) && m.role === 'assistant');
+        const hasConfirm = newMsgs.some(
+          (m) => m.trigger?.includes('assignment_submitted') || (/交了|已提交|提交完成/.test(m.content) && m.content.includes(shortName)),
+        );
+        if (!hasConfirm) {
+          const confirmMsg = repo.addMessage({
+            role: 'assistant',
+            content: `看到「${targetItem.title}」在平台上已经交了 👍 相关提醒已自动取消，课程目标进度 +1。`,
+            proactive: true,
+            trigger: `mobile_submit:${targetItem.id}`,
+          });
+          this.deps.onMessagePosted?.(confirmMsg);
+          this.broadcast('chat:message', confirmMsg);
+        }
       }
       this.deps.onChanged?.('goals');
       this.broadcast('changed', { what: 'goals' });
