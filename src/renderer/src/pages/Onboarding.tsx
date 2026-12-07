@@ -116,7 +116,7 @@ export function OnboardingPage({ onComplete, onClose }: { onComplete: () => void
   return (
     <main className={styles.root}>
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>Fudaner</div>
+        <div className={styles.brand}>DAWN（旦知）</div>
         <p className={styles.tagline}>懂复旦，也慢慢懂你。</p>
         <nav aria-label="首次使用进度"><ol className={styles.steps}>{STEPS.map((s, index) => (
           <li key={s.title} aria-current={index === step ? 'step' : undefined} className={index === step ? styles.current : index < step ? styles.done : ''}>

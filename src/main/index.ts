@@ -7,7 +7,8 @@ import { LibrarySearch } from './sources/library-search';
 import { TreeholeClient, type HoleTokens } from './sources/treehole';
 import { webSearch } from './sources/web-search';
 import { AuthManager } from './auth/auth-manager';
-import { DemoElearningClient, DemoMailClient, seedDemoProfile } from './demo/demo';
+import { DemoElearningClient, DemoMailClient, seedDemoProfile, seedDemoResources } from './demo/demo';
+import { CompanionServer } from './companion/server';
 import type { Channels } from './engine/channels';
 import { registerIpc } from './ipc';
 // electron-vite 的 ?asset：开发时指向 resources/，打包后指向 app.asar.unpacked/resources/
@@ -19,6 +20,7 @@ import iconPath from '../../resources/icon.png?asset&asarUnpack';
  */
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let companion: CompanionServer | null = null;
 let quitting = false;
 let pendingNotificationMessage: string | null = null;
 
@@ -30,16 +32,17 @@ function flushNotificationNavigation() {
 }
 
 const channels: Channels = {
-  delta: (run) => send('chat:delta', run),
-  messagePosted: (msg) => send('chat:message', msg),
+  delta: (run) => { send('chat:delta', run); companion?.broadcast('chat:delta', run); },
+  messagePosted: (msg) => { send('chat:message', msg); companion?.broadcast('chat:message', msg); },
   notify: (title, body, messageId) => {
+    companion?.broadcast('notify', { title, body, messageId });
     if (!Notification.isSupported()) return;
     const n = new Notification({ title, body, silent: false });
     n.on('click', () => { pendingNotificationMessage = messageId; showWindow(); flushNotificationNavigation(); });
     n.show();
   },
-  changed: (what) => send(`${what}:changed`),
-  toolProgress: (messageId, call) => send('chat:tool', { messageId, call }),
+  changed: (what) => { send(`${what}:changed`); companion?.broadcast('changed', { what }); },
+  toolProgress: (messageId, call) => { send('chat:tool', { messageId, call }); companion?.broadcast('chat:tool', { messageId, call }); },
   thinking: (on) => send('chat:thinking', on),
 };
 
@@ -80,7 +83,7 @@ function showWindow() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1240, height: 820, minWidth: 900, minHeight: 600, title: 'Fudaner', show: false, autoHideMenuBar: true, icon: iconPath,
+    width: 1240, height: 820, minWidth: 900, minHeight: 600, title: 'DAWN（旦知）', show: false, autoHideMenuBar: true, icon: iconPath,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: false, plugins: true },
   });
   win.on('ready-to-show', () => win?.show());
@@ -102,7 +105,7 @@ function createWindow() {
 
 function createTray(ctx: AppContext, pause: () => void) {
   tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
-  tray.setToolTip('Fudaner');
+  tray.setToolTip('DAWN（旦知）');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `打开${ctx.repo.getProfile().assistantName}`, click: showWindow },
     { label: '暂停提醒 1 小时', click: pause },
@@ -213,17 +216,38 @@ app.whenReady().then(async () => {
     void ctx.restartWatchers().catch(() => undefined);
   };
 
-  registerIpc(ctx, { auth, treehole, downloadsDir: () => app.getPath('downloads'), revealFile: (p) => shell.showItemInFolder(p), window: () => win, demo: { elearning: demoElearning, mail: demoMail }, secrets: sec(), restartScheduler,
-    openExternal: (url) => shell.openExternal(url), onMessageUpdated: (msg) => send('chat:updated', msg),
+  companion = new CompanionServer({
+    ctx,
+    port: ctx.repo.getSettings().companion?.port,
+    onMessageUpdated: (msg) => send('chat:updated', msg),
+    onChanged: channels.changed,
+    onDemoSubmit: async (itemId) => {
+      const target = itemId
+        ? ctx.repo.getItem(itemId)
+        : ctx.repo.listItems({ kind: 'assignment', done: false, dueAfter: new Date().toISOString(), limit: 1 })[0];
+      if (target) demoElearning.submit(target.sourceId);
+      await ctx.syncAll(new Date(), { force: true });
+      await ctx.engine.tick();
+    },
+  });
+  if (ctx.repo.getSettings().companion?.enabled) {
+    void companion.start().catch((e) => console.error('[companion]', e));
+  }
+
+  registerIpc(ctx, { auth, treehole, companion, downloadsDir: () => app.getPath('downloads'), revealFile: (p) => shell.showItemInFolder(p), window: () => win, demo: { elearning: demoElearning, mail: demoMail }, secrets: sec(), restartScheduler,
+    openExternal: (url) => shell.openExternal(url), onMessageUpdated: (msg) => { send('chat:updated', msg); companion?.broadcast('chat:updated', msg); },
     copyText: (text) => clipboard.writeText(text), onChatCleared: () => send('chat:cleared'), onChanged: channels.changed,
   });
   createWindow();
   createTray(ctx, () => { paused = Date.now() + 3_600_000; });
   restartScheduler();
-  void ctx.syncAll().then(() => ctx.engine.tick());
+  void ctx.syncAll().then(() => {
+    if (ctx.repo.getSettings().demoMode) seedDemoResources(ctx.repo);
+    return ctx.engine.tick();
+  });
 
   app.on('activate', showWindow);
-  app.on('before-quit', () => { quitting = true; void ctx.close(); });
+  app.on('before-quit', () => { quitting = true; void companion?.stop(); void ctx.close(); });
 }).catch((error: unknown) => {
   // 启动失败（数据库打不开、端口被占等）时给出明确提示，而不是只留一个白窗口或什么都不显示
   const detail = error instanceof Error ? error.stack ?? error.message : String(error);

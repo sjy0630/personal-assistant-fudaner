@@ -381,6 +381,30 @@ export interface Settings {
   webCuration?: boolean;
   /** 接入的外部 MCP 服务（社区做的复旦校园服务等），见 src/main/mcp/external.ts */
   externalMcp?: ExternalMcpConfig[];
+  /** 局域网手机伴侣服务配置（默认关闭，用户手动开启） */
+  companion?: { enabled: boolean; port?: number };
+}
+
+export interface CompanionDevice {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface CompanionPairing {
+  code: string;
+  url: string;
+  qrSvg: string;
+  expiresAt: string;
+}
+
+export interface CompanionStatus {
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  urls: string[];
+  devices: CompanionDevice[];
 }
 
 export interface FeedSource { url: string; name?: string }

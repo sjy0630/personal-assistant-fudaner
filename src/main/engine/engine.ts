@@ -162,7 +162,16 @@ export class ProactiveEngine {
     switch (decision) {
       case 'chat_notify':
       case 'chat': {
-        const actions = batch.some((t) => t.kind === 'auth_expired') ? [{ label: '重新登录', action: 'login' }] : [];
+        const deadlineItemId = batch.find((t) => (t.kind.startsWith('deadline_') || t.kind === 'followup_due') && t.payload.itemId)?.payload.itemId;
+        const actions = batch.some((t) => t.kind === 'auth_expired')
+          ? [{ label: '重新登录', action: 'login' }]
+          : batch.some((t) => t.kind.startsWith('deadline_') || t.kind === 'followup_due')
+            ? [
+                { label: '好', action: 'ack', payload: deadlineItemId ? { itemId: String(deadlineItemId) } : undefined },
+                { label: '稍后', action: 'snooze', payload: deadlineItemId ? { itemId: String(deadlineItemId) } : undefined },
+                ...(deadlineItemId ? [{ label: '已交', action: 'submitted', payload: { itemId: String(deadlineItemId) } }] : []),
+              ]
+            : [];
         const msg = this.post({ content: text, cards: refs, trigger: `eval:${ev.id}`, actions });
         if (decision === 'chat_notify') this.channels.notify(this.repo.getProfile().assistantName, text, msg.id);
         // 来自校内平台的重要事件同时留在「动态」里：对话只放需要你注意的，动态是完整的记录（不额外占用注意力预算）

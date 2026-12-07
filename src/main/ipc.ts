@@ -5,7 +5,8 @@ import type { ChatMessage, ExternalMcpConfig, PlatformState, ReminderRepeat } fr
 import type { AppContext } from './app-context';
 import type { AuthManager } from './auth/auth-manager';
 import type { DemoElearningClient, DemoMailClient } from './demo/demo';
-import { demoLateMail, seedDemoProfile } from './demo/demo';
+import { demoLateMail, seedDemoProfile, seedDemoResources } from './demo/demo';
+import type { CompanionServer } from './companion/server';
 import { NOTICE_SOURCES } from './notices/sources';
 import { EXTERNAL_PRESETS, sanitizeExternal } from './mcp/external';
 import { nextOccurrence, validateRepeat } from './engine/reminders';
@@ -28,6 +29,7 @@ export function registerIpc(ctx: AppContext, opts: {
   downloadsDir?: () => string;
   revealFile?: (path: string) => void;
   demo: { elearning: DemoElearningClient; mail: DemoMailClient };
+  companion?: CompanionServer;
   secrets: { setMailPassword(p: string): void; hasMailPassword(): boolean };
   restartScheduler(): void;
   openExternal?(url: string): Promise<unknown>;
@@ -216,6 +218,34 @@ export function registerIpc(ctx: AppContext, opts: {
       if (action === 'say' && typeof data?.text === 'string') {
         await ctx.agent.handleUserMessage(data.text);
         markUsed();
+      } else if (action === 'ack') {
+        markUsed();
+      } else if (action === 'snooze') {
+        const itemId = typeof data?.itemId === 'string' ? data.itemId : undefined;
+        const item = itemId ? repo.getItem(itemId) : undefined;
+        repo.addFollowup({
+          topic: item ? `${item.title} 交了吗` : '稍后提醒',
+          dueAt: inShanghai(new Date(Date.now() + 30 * 60_000).toISOString()),
+          itemId: item?.id,
+          verify: item?.kind === 'assignment' ? { type: 'assignment_submitted', itemId: item.id } : undefined,
+          fromMsgId: message.id,
+        });
+        markUsed();
+      } else if (action === 'submitted') {
+        const itemId = typeof data?.itemId === 'string' ? data.itemId : undefined;
+        const item = itemId ? repo.getItem(itemId) : undefined;
+        if (repo.getSettings().demoMode) {
+          if (item) opts.demo.elearning.submit(item.sourceId);
+          else {
+            const next = repo.listItems({ kind: 'assignment', done: false, dueAfter: new Date().toISOString(), limit: 1 })[0];
+            if (next) opts.demo.elearning.submit(next.sourceId);
+          }
+        }
+        await ctx.syncAll(new Date(), { force: true });
+        await ctx.engine.tick();
+        message.actions = message.actions.map((entry) => ({ ...entry, used: true }));
+        repo.updateMessageActions(message.id, message.actions);
+        opts.onChanged?.('goals');
       } else {
         repo.db.tx(() => {
           if (action === 'forget_memory' && typeof data?.id === 'string') {
@@ -513,6 +543,33 @@ export function registerIpc(ctx: AppContext, opts: {
       opts.onChatCleared?.();
     } finally { clearingData = false; }
   };
+  handle('companion.status', async () => {
+    if (!opts.companion) return { enabled: !!repo.getSettings().companion?.enabled, running: false, port: 0, urls: [], devices: [] };
+    return opts.companion.status();
+  });
+  handle<[boolean], ReturnType<Api['companion']['setEnabled']>>('companion.setEnabled', async (enabled) => {
+    const prev = repo.getSettings().companion ?? { enabled: false };
+    repo.setSettings({ companion: { ...prev, enabled } });
+    if (!opts.companion) return { enabled, running: false, port: 0, urls: [], devices: [] };
+    if (enabled) await opts.companion.start();
+    else await opts.companion.stop();
+    return opts.companion.status();
+  });
+  handle('companion.createPairing', async () => {
+    if (!opts.companion) throw new Error('当前环境未启用局域网手机伴侣服务。');
+    if (!opts.companion.running) {
+      const prev = repo.getSettings().companion ?? { enabled: false };
+      repo.setSettings({ companion: { ...prev, enabled: true } });
+      await opts.companion.start();
+    }
+    return opts.companion.createPairing();
+  });
+  handle<[string], ReturnType<Api['companion']['revokeDevice']>>('companion.revokeDevice', async (id) => {
+    if (!opts.companion) return { enabled: !!repo.getSettings().companion?.enabled, running: false, port: 0, urls: [], devices: [] };
+    opts.companion.revokeDevice(id);
+    return opts.companion.status();
+  });
+
   handle('dev.wipe', wipe);
   handle('dev.demoSubmitNext', async () => {
     const next = repo.listItems({ kind: 'assignment', done: false, dueAfter: new Date().toISOString(), limit: 1, dueBefore: new Date(Date.now() + 30 * 86_400_000).toISOString() })[0];
@@ -520,7 +577,27 @@ export function registerIpc(ctx: AppContext, opts: {
     await ctx.syncAll();
     await ctx.engine.tick();
   });
-  // 一键重置演示：清空数据 → 重新写入演示画像 → 首次同步 → 运行一次引擎 → 刷新界面（录视频前用）
+  // 一键推进「到提醒时间」：若存在待办跟进则立即到期，否则为最近一份未交作业（如 Lab 5）注入 deadline_3h 触发器
+  handle('dev.demoTriggerReminder', async () => {
+    const now = new Date();
+    const next = repo.listItems({ kind: 'assignment', done: false, dueAfter: now.toISOString(), limit: 1, dueBefore: new Date(now.getTime() + 30 * 86_400_000).toISOString() })[0];
+    if (!next) throw new Error('当前没有待提交的演示作业，可先点击「重置演示数据」。');
+    const pendingFollowup = repo.listFollowupsForItem(next.id).find((f) => f.status === 'pending');
+    if (pendingFollowup) {
+      repo.rescheduleFollowup(pendingFollowup.id, new Date(now.getTime() - 1000).toISOString());
+    } else {
+      const course = next.courseId ? repo.getCourse(next.courseId) : undefined;
+      repo.addTrigger({
+        source: 'clock',
+        kind: 'deadline_3h',
+        sourceRef: `${next.id}:demo:${Date.now()}`,
+        threadKey: `demo:reminder:${next.id}`,
+        payload: { itemId: next.id, title: next.title, course: course?.name, dueAt: next.dueAt },
+      });
+    }
+    await ctx.engine.tick(now);
+  });
+  // 一键重置演示：清空数据 → 重新写入演示画像 → 首次同步 → 补齐演示资源 → 运行一次引擎 → 刷新界面（录视频前用）
   handle('dev.resetDemo', async () => {
     await wipe();
     opts.demo.elearning.reset();
@@ -528,6 +605,7 @@ export function registerIpc(ctx: AppContext, opts: {
     repo.setSettings({ demoMode: true });
     seedDemoProfile(repo);
     await ctx.syncAll();
+    seedDemoResources(repo);
     await ctx.engine.tick();
     opts.window()?.webContents.reload();
   });

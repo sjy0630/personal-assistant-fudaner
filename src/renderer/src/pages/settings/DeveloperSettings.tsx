@@ -89,6 +89,13 @@ export function DeveloperSettings({ onDirty, onBusy }: PanelProps) {
             '补充邮件场景已执行，可到对话和动态查看。'
           )}
           {tool(
+            'reminder',
+            '到提醒时间',
+            '立即推进到 Lab 5 截止前提醒时间，触发主动提醒并推送到桌面与手机伴侣。',
+            api.dev.demoTriggerReminder,
+            '提醒已触发，请查看对话与手机伴侣「消息」页。'
+          )}
+          {tool(
             'submit',
             '作业提交闭环',
             '模拟交掉最近一份作业，检查目标进度和提醒是否收尾。',
