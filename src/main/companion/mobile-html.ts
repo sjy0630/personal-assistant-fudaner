@@ -152,9 +152,14 @@ export function renderMobileCompanionHtml(): string {
     <section id="tab-capture" class="tab-view hidden">
       <div class="card">
         <h3>快速收集群通知</h3>
-        <p class="muted">粘贴班级群或课程群通知，DAWN 自动提取课程、任务、截止时间和提交方式。</p>
+        <p class="muted">粘贴群通知文字，或直接选一张群通知截图，DAWN 自动提取课程、任务、截止时间和提交方式。</p>
         <div class="field">
           <textarea id="captureText" placeholder="例：各位同学，数据结构下周三晚上 11 点前交 Lab 6 实验报告，打包 zip 上传 eLearning。"></textarea>
+        </div>
+        <div class="field">
+          <label for="captureImage">群通知截图（可选，需桌面端配置支持读图的模型）</label>
+          <input id="captureImage" type="file" accept="image/*" />
+          <img id="capturePreview" class="hidden" alt="截图预览" style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--border)" />
         </div>
         <button id="parseBtn" class="primary" style="width:100%">识别任务字段</button>
       </div>
@@ -385,23 +390,41 @@ export function renderMobileCompanionHtml(): string {
       el.textContent = streamText;
     }
 
+    let captureImageDataUrl = '';
+    $('captureImage').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) { captureImageDataUrl = ''; $('capturePreview').classList.add('hidden'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        captureImageDataUrl = String(reader.result || '');
+        $('capturePreview').src = captureImageDataUrl;
+        $('capturePreview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+
     $('askBtn').addEventListener('click', async () => {
       const text = $('askInput').value.trim();
       if (!text) return;
-      $('askInput').value = ''; $('askBtn').disabled = true;
+      $('askInput').value = ''; $('askBtn').disabled = true; $('askBtn').textContent = '思考中…';
+      streamText = '正在查询并整理回复…'; renderStreamBubble();
       try {
         await api('/api/chat/send', { method: 'POST', body: JSON.stringify({ text }) });
+        streamText = '';
         await refreshMessages();
-      } catch (e) { toast(e.message || '发送失败'); }
-      finally { $('askBtn').disabled = false; }
+      } catch (e) { streamText = ''; toast(e.message || '发送失败'); }
+      finally { $('askBtn').disabled = false; $('askBtn').textContent = '发送'; }
     });
 
     $('parseBtn').addEventListener('click', async () => {
       const text = $('captureText').value.trim();
-      if (!text) { toast('请先粘贴通知文字'); return; }
-      $('parseBtn').disabled = true;
+      if (!text && !captureImageDataUrl) { toast('请粘贴通知文字或选择截图'); return; }
+      $('parseBtn').disabled = true; $('parseBtn').textContent = '识别中…';
       try {
-        const res = await api('/api/capture/parse', { method: 'POST', body: JSON.stringify({ text }) });
+        const res = await api('/api/capture/parse', {
+          method: 'POST',
+          body: JSON.stringify({ text, imageDataUrl: captureImageDataUrl || undefined }),
+        });
         $('capCourse').value = res.course || '';
         $('capTitle').value = res.title || '';
         $('capDue').value = res.dueAt || '';
@@ -418,7 +441,7 @@ export function renderMobileCompanionHtml(): string {
         }
         $('captureResult').classList.remove('hidden');
       } catch (e) { toast(e.message || '识别失败'); }
-      finally { $('parseBtn').disabled = false; }
+      finally { $('parseBtn').disabled = false; $('parseBtn').textContent = '识别任务字段'; }
     });
 
     $('confirmCapBtn').addEventListener('click', async () => {
@@ -437,6 +460,9 @@ export function renderMobileCompanionHtml(): string {
         });
         toast('已写入今日与目标');
         $('captureText').value = '';
+        captureImageDataUrl = '';
+        $('captureImage').value = '';
+        $('capturePreview').classList.add('hidden');
         $('captureResult').classList.add('hidden');
         await refreshToday();
       } catch (e) { toast(e.message || '保存失败'); }

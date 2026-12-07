@@ -26,7 +26,10 @@ export function DecisionsTab() {
   useEffect(() => { void load(); }, [load]);
   const today = (data?.evals ?? []).filter((e) => new Date(e.createdAt).toDateString() === new Date().toDateString());
   const events = new Set(today.flatMap((e) => e.triggerIds)).size;
+  const passedGate = today.filter((e) => e.gate.some((g) => g.pass)).length;
   const interrupts = today.filter((e) => e.decision === 'chat_notify' || e.decision === 'chat').length;
+  const funnelMax = Math.max(events, passedGate, interrupts, 1);
+  const filteredPct = events > 0 ? Math.max(0, Math.round(((events - interrupts) / events) * 100)) : 100;
   const spent = data?.budget.spent ?? 0;
   const budget = data?.budget.budget ?? 0;
   const used = budget > 0 ? Math.min(100, Math.max(0, spent / budget * 100)) : 0;
@@ -37,8 +40,27 @@ export function DecisionsTab() {
     {loading && !data && <div className="empty" role="status">正在读取主动决策…</div>}
     {data && <>
       <section className="decision-summary" aria-label="今日主动决策统计">
-        <span className="decision-eyebrow">今日概览</span><h3>收到 {events} 个事件，主动提醒 {interrupts} 次</h3>
-        <p className="muted">{today.length - interrupts} 条决策通过动态、早安、工单建议或记录处理。</p>
+        <div className="decision-heading">
+          <span className="decision-eyebrow">今日注意力漏斗</span>
+          <span className="tag">为你过滤 {filteredPct}% 的干扰</span>
+        </div>
+        <h3>收到 {events} 个事件 → {passedGate} 个通过准入 → 只打扰了你 {interrupts} 次</h3>
+        <p className="muted">{Math.max(0, today.length - interrupts)} 条决策静默归入动态、早安、工单建议或仅记录。</p>
+        <div className="decision-funnel" aria-label="事件筛选漏斗图">
+          {[
+            { label: '收到事件', count: events, cls: 'stage-all' },
+            { label: '通过准入', count: passedGate, cls: 'stage-gate' },
+            { label: '主动打扰', count: interrupts, cls: 'stage-notify' },
+          ].map((stage) => (
+            <div className="funnel-row" key={stage.label}>
+              <span className="funnel-label">{stage.label}</span>
+              <div className="funnel-track">
+                <div className={`funnel-fill ${stage.cls}`} style={{ width: `${stage.count > 0 ? Math.max(6, Math.round((stage.count / funnelMax) * 100)) : 0}%` }} />
+              </div>
+              <strong className="funnel-count">{stage.count}</strong>
+            </div>
+          ))}
+        </div>
         <div className="decision-metrics">
           <div><strong>{events}</strong><span>事件数</span></div><div><strong>{interrupts}</strong><span>打扰次数</span></div>
           <div><strong>{today.filter((e) => e.decision === 'card').length}</strong><span>放进动态</span></div><div><strong>{today.filter((e) => e.ruleMode === 'observe').length}</strong><span>观察模式</span></div>

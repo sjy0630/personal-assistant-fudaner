@@ -3,7 +3,7 @@
   --bg: #f5f7fb;
   --panel: #ffffff;
   --text: #182338;
-  --muted: #56647a;
+  --muted: #4a5568;
   --border: #dbe3ee;
   --accent: #2059ab;
   --accent-soft: #e8f0fc;
@@ -19,7 +19,7 @@
   --radius-panel: 12px;
   --page-gutter: clamp(20px, 3vw, 36px);
   font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text);
 }
 .resource-image-preview { margin: 16px 0; }
@@ -33,7 +33,7 @@
   --input-surface: #1a1a19;
   --hover-surface: #2c2c2a;
   --text: #eeede9;
-  --muted: #b7b6ae;
+  --muted: #c6c4bc;
   --border: #383835;
   --accent: #acc8f9;
   --accent-soft: #293548;
@@ -184,7 +184,18 @@ h3 { font-size: 14px; margin: 12px 0 6px; }
 .decision-eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; }
 .decision-summary h3 { font-size: 21px; line-height: 1.5; margin: 8px 0; }
 .decision-summary p { line-height: 1.6; }
-.decision-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+.decision-funnel { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 4px; padding: 14px 16px; border-radius: 12px; background: var(--bg); }
+.funnel-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 36px; align-items: center; gap: 12px; }
+.funnel-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.funnel-track { height: 12px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.funnel-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.funnel-fill.stage-all { background: var(--muted); opacity: 0.72; }
+.funnel-fill.stage-gate { background: var(--accent); opacity: 0.72; }
+.funnel-fill.stage-notify { background: var(--ok); }
+.funnel-count { text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+.demo-mode-badge { margin: 6px 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
+.nav--collapsed .demo-mode-badge { display: none; }
+.decision-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 20px 0; }
 .decision-metrics strong { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
 .decision-metrics span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
 .decision-budget { padding-top: 16px; border-top: 1px solid var(--border); }

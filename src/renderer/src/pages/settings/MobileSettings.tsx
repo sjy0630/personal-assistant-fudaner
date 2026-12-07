@@ -1,19 +1,34 @@
 import { useEffect, useState } from 'react';
-import type { CompanionPairing, CompanionStatus } from '../../../../shared/types';
+import type { CompanionPairing, CompanionStatus, PushChannelConfig } from '../../../../shared/types';
 import { api, fmtTime } from '../../api';
 import { Feedback, Loading, useLoad, useTask, type PanelProps } from './support';
 import styles from './Settings.module.css';
 
+const DEFAULT_PUSH: PushChannelConfig = { enabled: false, provider: 'feishu', target: '' };
+
 export function MobileSettings({ onDirty, onBusy }: PanelProps) {
-  const loaded = useLoad(() => api.companion.status());
+  const loaded = useLoad(async () => ({
+    companion: await api.companion.status(),
+    settings: await api.settings.get(),
+  }));
   const [status, setStatus] = useState<CompanionStatus | null>(null);
   const [pairing, setPairing] = useState<CompanionPairing | null>(null);
+  const [push, setPush] = useState<PushChannelConfig>(DEFAULT_PUSH);
+  const [savedPush, setSavedPush] = useState<PushChannelConfig>(DEFAULT_PUSH);
   const task = useTask(onBusy);
 
   useEffect(() => {
-    if (loaded.value) setStatus(loaded.value);
+    if (loaded.value) {
+      setStatus(loaded.value.companion);
+      const p = loaded.value.settings.push ?? DEFAULT_PUSH;
+      setPush(p);
+      setSavedPush(p);
+    }
   }, [loaded.value]);
-  useEffect(() => onDirty(false), [onDirty]);
+  useEffect(
+    () => onDirty(push.enabled !== savedPush.enabled || push.provider !== savedPush.provider || push.target !== savedPush.target),
+    [push, savedPush, onDirty],
+  );
 
   if (!status) return <Loading error={loaded.error} retry={loaded.retry} />;
 
@@ -52,6 +67,35 @@ export function MobileSettings({ onDirty, onBusy }: PanelProps) {
       '已移除该配对设备。',
     );
   };
+
+  const savePush = async () => {
+    await task.run(
+      'savePush',
+      async () => {
+        const next: PushChannelConfig = { ...push, target: push.target.trim() };
+        await api.settings.set({ push: next });
+        setPush(next);
+        setSavedPush(next);
+      },
+      '手机推送通道配置已保存。',
+    );
+  };
+
+  const testPush = async () => {
+    await task.run(
+      'testPush',
+      async () => {
+        await api.companion.testPush({ ...push, target: push.target.trim() });
+      },
+      '测试通知已发送，请在手机端查收。',
+    );
+  };
+
+  const placeholder = push.provider === 'feishu'
+    ? 'https://open.feishu.cn/open-apis/bot/v2/hook/...'
+    : push.provider === 'wecom'
+      ? 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...'
+      : '填写 Server酱 SendKey（如 SCT123456...）';
 
   return (
     <>
@@ -126,6 +170,49 @@ export function MobileSettings({ onDirty, onBusy }: PanelProps) {
               </div>
             ))
           )}
+        </section>
+
+        <section className={styles.section}>
+          <h2>手机通知推送通道（离开局域网也能收提醒）</h2>
+          <p className={styles.hint}>
+            仅推送主动引擎判定为「必须打扰」的精简摘要，绝不外传邮件正文；默认关闭，由你手动开启。
+          </p>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={push.enabled}
+              onChange={(e) => { setPush({ ...push, enabled: e.target.checked }); task.clear(); }}
+            />
+            启用手机通知推送
+          </label>
+          <label className={styles.field}>
+            <span>推送通道</span>
+            <select
+              value={push.provider}
+              onChange={(e) => { setPush({ ...push, provider: e.target.value as PushChannelConfig['provider'] }); task.clear(); }}
+            >
+              <option value="feishu">飞书机器人 Webhook</option>
+              <option value="wecom">企业微信机器人 Webhook</option>
+              <option value="serverchan">Server酱（SendKey）</option>
+            </select>
+          </label>
+          <label className={styles.field}>
+            <span>{push.provider === 'serverchan' ? 'SendKey' : 'Webhook 地址'}</span>
+            <input
+              type="password"
+              value={push.target}
+              placeholder={placeholder}
+              onChange={(e) => { setPush({ ...push, target: e.target.value }); task.clear(); }}
+            />
+          </label>
+          <div className={styles.actions}>
+            <button type="button" className="primary" onClick={() => void savePush()}>
+              {task.busy === 'savePush' ? '保存中…' : '保存推送配置'}
+            </button>
+            <button type="button" disabled={!push.target.trim()} onClick={() => void testPush()}>
+              {task.busy === 'testPush' ? '发送中…' : '发送测试通知'}
+            </button>
+          </div>
         </section>
       </fieldset>
       <Feedback {...task} />

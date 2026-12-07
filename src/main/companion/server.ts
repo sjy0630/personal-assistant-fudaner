@@ -13,6 +13,7 @@ import { renderQrSvg } from './qr';
 const DEVICES_KV = 'companion_devices';
 const PAIR_TTL_MS = 5 * 60_000;
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_CAPTURE_BYTES = 6 * 1024 * 1024;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 interface StoredDevice extends CompanionDevice {
@@ -276,13 +277,13 @@ export class CompanionServer {
     return matched;
   }
 
-  private async readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  private async readJson(req: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
     const chunks: Buffer[] = [];
     let total = 0;
     for await (const chunk of req) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       total += buf.length;
-      if (total > MAX_BODY_BYTES) throw new Error('请求内容过大');
+      if (total > maxBytes) throw new Error('请求内容过大');
       chunks.push(buf);
     }
     const raw = Buffer.concat(chunks).toString('utf8').trim();
@@ -409,10 +410,13 @@ export class CompanionServer {
       }
 
       if (method === 'POST' && path === '/api/capture/parse') {
-        const body = await this.readJson(req);
+        const body = await this.readJson(req, MAX_CAPTURE_BYTES);
         const text = String(body.text ?? '').trim();
-        if (!text) { this.json(res, 400, { error: '请输入群通知内容' }); return; }
-        const draft = await this.parseCapture(text);
+        const imageDataUrl = typeof body.imageDataUrl === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/iu.test(body.imageDataUrl)
+          ? body.imageDataUrl
+          : undefined;
+        if (!text && !imageDataUrl) { this.json(res, 400, { error: '请输入群通知内容或上传截图' }); return; }
+        const draft = await this.parseCapture(text, imageDataUrl);
         this.json(res, 200, draft);
         return;
       }
@@ -506,7 +510,7 @@ export class CompanionServer {
     throw new Error(`不支持的快捷操作：${action}`);
   }
 
-  private async parseCapture(text: string): Promise<CaptureDraft> {
+  private async parseCapture(text: string, imageDataUrl?: string): Promise<CaptureDraft> {
     const courses = this.deps.ctx.repo.listCourses().map((c) => c.name);
     const llm = this.deps.ctx.router.for('chat') ?? this.deps.ctx.router.for('assess');
     if (llm) {
@@ -515,11 +519,13 @@ export class CompanionServer {
         const r = await llm.chat([{
           role: 'user',
           content: [
-            `现在是上海时间 ${nowSh}。从下面这条群通知中提取任务信息，只输出 JSON：`,
+            `现在是上海时间 ${nowSh}。从下面这条群通知（文字和/或截图）中提取任务信息，只输出 JSON：`,
             '{"course":"课程名或空字符串","title":"任务标题","dueAt":"YYYY-MM-DD HH:MM 或空字符串","method":"提交方式或空字符串"}',
+            '信息里没写明的字段请留空字符串，不要编造。',
             courses.length ? `已知本学期课程：${courses.join('、')}` : '',
-            `通知原文：${text}`,
+            text ? `通知文字：${text}` : '请直接阅读附带的群通知截图。',
           ].filter(Boolean).join('\n'),
+          ...(imageDataUrl ? { images: [{ dataUrl: imageDataUrl }] } : {}),
         }], { json: true, temperature: 0.1, maxTokens: 300 });
         const parsed = parseJsonLoose<Partial<CaptureDraft>>(r.content);
         if (parsed?.title) {
@@ -533,6 +539,9 @@ export class CompanionServer {
           return { course, title: parsed.title.trim(), dueAt, method, missing };
         }
       } catch { /* fallback below */ }
+    }
+    if (!text && imageDataUrl) {
+      throw new Error('当前未配置支持读图的模型，请先在桌面端「设置 → 模型」配置视觉模型，或改贴通知文字。');
     }
     return parseCaptureTextFallback(text, courses);
   }

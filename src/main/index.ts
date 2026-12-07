@@ -9,6 +9,7 @@ import { webSearch } from './sources/web-search';
 import { AuthManager } from './auth/auth-manager';
 import { DemoElearningClient, DemoMailClient, seedDemoProfile, seedDemoResources } from './demo/demo';
 import { CompanionServer } from './companion/server';
+import { sendPushNotification } from './companion/push';
 import type { Channels } from './engine/channels';
 import { registerIpc } from './ipc';
 // electron-vite 的 ?asset：开发时指向 resources/，打包后指向 app.asar.unpacked/resources/
@@ -21,6 +22,7 @@ import iconPath from '../../resources/icon.png?asset&asarUnpack';
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let companion: CompanionServer | null = null;
+let pushNotify: ((title: string, body: string) => void) | null = null;
 let quitting = false;
 let pendingNotificationMessage: string | null = null;
 
@@ -36,6 +38,7 @@ const channels: Channels = {
   messagePosted: (msg) => { send('chat:message', msg); companion?.broadcast('chat:message', msg); },
   notify: (title, body, messageId) => {
     companion?.broadcast('notify', { title, body, messageId });
+    pushNotify?.(title, body);
     if (!Notification.isSupported()) return;
     const n = new Notification({ title, body, silent: false });
     n.on('click', () => { pendingNotificationMessage = messageId; showWindow(); flushNotificationNavigation(); });
@@ -136,8 +139,9 @@ app.whenReady().then(async () => {
     tokens: { get: () => sec().getHoleTokens(), set: (t) => sec().setHoleTokens(t) },
   });
 
+  const dbFile = process.env.FUDANER_DEMO === '1' ? 'dawn-demo.sqlite' : 'fudaner.sqlite';
   ctx = new AppContext({
-    dbPath: join(app.getPath('userData'), 'fudaner.sqlite'),
+    dbPath: join(app.getPath('userData'), dbFile),
     channels,
     fetchText: readPublicPage,
     downloadsDir: () => app.getPath('downloads'),
@@ -178,6 +182,11 @@ app.whenReady().then(async () => {
       return new ImapMailClient({ host: s.mail.host || DEFAULT_FUDAN_STUDENT_IMAP.host, port: s.mail.port || DEFAULT_FUDAN_STUDENT_IMAP.port, user: s.mail.user, password: pw });
     },
   });
+  pushNotify = (title, body) => {
+    const push = ctx.repo.getSettings().push;
+    if (!push?.enabled || !push.target.trim()) return;
+    void sendPushNotification(push, { title, body }).catch((e) => console.error('[push]', e));
+  };
   if (process.env.FUDANER_DEMO === '1' && !ctx.repo.getSettings().demoMode) ctx.repo.setSettings({ demoMode: true });
   if (ctx.repo.getSettings().demoMode) seedDemoProfile(ctx.repo);
   await ctx.start();
