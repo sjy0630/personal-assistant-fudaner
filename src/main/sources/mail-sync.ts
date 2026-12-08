@@ -2,7 +2,7 @@ import type { MailClient } from '@fudaner/mcp-fudan-mail';
 import type { Item } from '../../shared/types';
 import type { Repo } from '../db/repo';
 import type { ModelRouter } from '../ai/llm';
-import { classifyMails } from '../ai/mail';
+import { classifyMails, finalCategory, mailCourseContext } from '../ai/mail';
 import { linkMail } from '../courses/registry';
 
 const RECENT_MS = 48 * 3_600_000;
@@ -27,13 +27,13 @@ export async function syncMail(client: MailClient, repo: Repo, router: ModelRout
     if (created || !item.aiCategory) fresh.push(item);
   }
 
-  const { results, model } = await classifyMails(fresh, router.for('mail_classify'));
+  const { results, model } = await classifyMails(fresh, router.for('mail_classify'), { courses: fresh.length ? mailCourseContext(repo) : '' });
   let triggers = 0;
   for (const item of fresh) {
     const ai = results.get(item.id)!;
     repo.setItemAi(item.id, { category: ai.category, summary: ai.summary, action: ai.action, model });
     const link = linkMail(repo, item, ai.courseHint);
-    const category = link.assignment || (link.course && ai.category === 'other') ? 'course' : ai.category;
+    const category = finalCategory(ai.category, link);
     if (category !== ai.category) repo.setItemAi(item.id, { category, summary: ai.summary, action: ai.action, model });
     if (last || now.getTime() - Date.parse(item.publishedAt) < RECENT_MS) {
       const ok = repo.addTrigger({

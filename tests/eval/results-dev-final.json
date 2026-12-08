@@ -1,0 +1,2569 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06T18:59:52.020Z",
+  "dataset": {
+    "datasetId": "mail-dev-2026-12-07-v1",
+    "provenance": "40 封虚构邮件，由 AI 角色在 12/7（上海时间）按 docs/MATERIALS.md 第 4 节的分类定义和建议分布编写并标注，专门用来调分类提示词。刻意加入易混边界：需处理 vs 系统通知（图书到期、邮箱容量）、校园通知里带截止（交换、奖学金、竞赛）、看起来像课程的讲座、要求回复的广告、英文与转发邮件。没有参考 40 封人工标注集的内容。",
+    "independentHumanLabels": false,
+    "formalCompetitionDataset": false,
+    "sampleCount": 40,
+    "referenceNow": "2026-11-08T10:00:00+08:00",
+    "timeZone": "Asia/Shanghai",
+    "labelPolicy": [
+      "分类按 MATERIALS 第 4 节：发件人在等你答复→需回复；要你做某件事但不用回信→需处理；某门课的作业、考试、课程安排→课程相关；讲座、交换、奖学金、竞赛、招聘宣讲→校园通知；广告、订阅、系统通知→其他。",
+      "奖学金、交换、竞赛即使写了申请截止，也标校园通知；要求回复的广告、抽奖标其他；自动回复标其他。",
+      "截止与关联字段按人工集同样的规则标注，但本集只用于调分类。"
+    ],
+    "limitations": [
+      "调提示词时反复使用，结果不代表没见过的邮件；正式准确率以 40 封人工集为准。",
+      "AI 标注，未经人工复核。"
+    ]
+  },
+  "sampleCount": 40,
+  "distribution": {
+    "category": {
+      "reply": 6,
+      "action": 8,
+      "course": 12,
+      "notice": 8,
+      "other": 6
+    },
+    "deadlinePositive": 16,
+    "deadlineNegative": 24,
+    "assignmentPositive": 10,
+    "assignmentNegative": 30
+  },
+  "method": {
+    "deadline": "Both rows use the production deterministic extractDeadline grounded in mail text, not model date extraction. Asia/Shanghai exact minute; null==null; invalid timestamps are wrong. Date-only textual deadlines use the documented 23:59 convention.",
+    "association": "Exact course and assignment pair from linkMail rules; model courseHint may assist course lookup. No model assignment linker is implemented.",
+    "fallback": "metrics includes fallbacks with explicit sourceCounts; modelOnlyMetrics selects items whose classification source is model, but their dates and associations still use common deterministic rules. A fallback-only run is not model accuracy.",
+    "timing": "Logical batches of 8 mails (the classifier itself sends 4 per call to local models, 8 to cloud); total pipeline wall time divided by logical batch count includes retries and cold start; API call durations are also recorded.",
+    "targets": {
+      "category": 0.85,
+      "deadline": 0.9,
+      "association": 0.8,
+      "formalValidation": false
+    }
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "memoryGiB": 23.73,
+    "node": "v24.14.1",
+    "platform": "win32",
+    "gpu": "Not auto-detected; verify separately before reporting GPU inference."
+  },
+  "skipped": [
+    {
+      "kind": "cloud",
+      "reason": "not explicitly configured for this invocation"
+    }
+  ],
+  "runs": [
+    {
+      "kind": "rules",
+      "requestedModel": "rules",
+      "actualModel": "rules",
+      "status": "complete",
+      "metrics": {
+        "category": {
+          "correct": 24,
+          "total": 40,
+          "accuracy": 0.6
+        },
+        "deadline": {
+          "correct": 34,
+          "total": 40,
+          "accuracy": 0.85
+        },
+        "course": {
+          "correct": 28,
+          "total": 40,
+          "accuracy": 0.7
+        },
+        "assignment": {
+          "correct": 32,
+          "total": 40,
+          "accuracy": 0.8
+        },
+        "association": {
+          "correct": 28,
+          "total": 40,
+          "accuracy": 0.7,
+          "method": "linkMail rules; model rows may supply courseHint, not a model assignment linker",
+          "positive": {
+            "correct": 2,
+            "total": 10,
+            "accuracy": 0.2
+          },
+          "negative": {
+            "correct": 26,
+            "total": 30,
+            "accuracy": 0.8666666666666667
+          },
+          "precision": {
+            "correct": 2,
+            "total": 2,
+            "accuracy": 1
+          }
+        },
+        "deadlinePositive": {
+          "correct": 10,
+          "total": 16,
+          "accuracy": 0.625
+        },
+        "deadlineNegative": {
+          "correct": 24,
+          "total": 24,
+          "accuracy": 1
+        },
+        "categoryByLabel": {
+          "reply": {
+            "correct": 1,
+            "total": 6,
+            "accuracy": 0.16666666666666666
+          },
+          "action": {
+            "correct": 4,
+            "total": 8,
+            "accuracy": 0.5
+          },
+          "course": {
+            "correct": 9,
+            "total": 12,
+            "accuracy": 0.75
+          },
+          "notice": {
+            "correct": 6,
+            "total": 8,
+            "accuracy": 0.75
+          },
+          "other": {
+            "correct": 4,
+            "total": 6,
+            "accuracy": 0.6666666666666666
+          }
+        },
+        "sourceCounts": {
+          "rules": 40
+        },
+        "errors": [
+          {
+            "id": "D01",
+            "subject": "Lab 6 组队",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": "数据结构",
+              "assignment": "Lab 6：二叉树"
+            },
+            "actual": {
+              "id": "D01",
+              "category": "course",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D02",
+            "subject": "读书报告选题",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D02",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D03",
+            "subject": "Class presentation",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D03",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D05",
+            "subject": "你的 Lab 5 压缩包打不开",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": "Lab 5：链表与栈"
+            },
+            "actual": {
+              "id": "D05",
+              "category": "course",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": "Lab 5：链表与栈",
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D06",
+            "subject": "Fwd: 学院开放日志愿者招募",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D06",
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D09",
+            "subject": "本周课外锻炼打卡提醒",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-08T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D09",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D11",
+            "subject": "借阅图书即将到期",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D11",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D12",
+            "subject": "请上传学生证照片",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-11T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D12",
+              "category": "other",
+              "deadline": "2026-11-11T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D13",
+            "subject": "Action required: reset your UIS password",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-14T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D13",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D14",
+            "subject": "消防安全检查通知",
+            "expected": {
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D14",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D17",
+            "subject": "数分作业 6 题目更正",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": "数分作业 6"
+            },
+            "actual": {
+              "id": "D17",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D18",
+            "subject": "大物习题课调整",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "大学物理 B",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D18",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D19",
+            "subject": "线代 HW 7 截止顺延",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "线性代数",
+              "assignment": "线代 HW 7"
+            },
+            "actual": {
+              "id": "D19",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D20",
+            "subject": "Reminder: Reading Response 4",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": "Reading Response 4"
+            },
+            "actual": {
+              "id": "D20",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D21",
+            "subject": "【eLearning】作业已批改",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": "Lab 5：链表与栈"
+            },
+            "actual": {
+              "id": "D21",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D22",
+            "subject": "读书报告要求调整",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D22",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D23",
+            "subject": "明天数分随堂小测",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D23",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D26",
+            "subject": "Fwd: 大学物理 习题 9 参考答案已上传",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "大学物理 B",
+              "assignment": "大学物理 习题 9"
+            },
+            "actual": {
+              "id": "D26",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D32",
+            "subject": "【数据结构拓展讲座】图算法在推荐系统中的应用",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D32",
+              "category": "notice",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D33",
+            "subject": "周末外拍活动",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D33",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D34",
+            "subject": "Talk: climate policy in Asia",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D34",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D35",
+            "subject": "考研数学冲刺班 5 折",
+            "expected": {
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D35",
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D39",
+            "subject": "恭喜您获得 iPhone 抽奖资格",
+            "expected": {
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D39",
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "rules"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          }
+        ]
+      },
+      "modelOnlyMetrics": null,
+      "diagnostics": null,
+      "timing": {
+        "totalMs": 3.39,
+        "logicalBatches": 5,
+        "averageLogicalBatchMs": 0.68,
+        "apiCalls": 0,
+        "averageApiCallMs": null,
+        "calls": [],
+        "includesColdStart": "First model call may include Ollama loading; no warm-up is excluded."
+      },
+      "predictions": [
+        {
+          "id": "D01",
+          "category": "course",
+          "deadline": "2026-11-03T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D02",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D03",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D04",
+          "category": "reply",
+          "deadline": "2026-11-06T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D05",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": "Lab 5：链表与栈",
+          "source": "rules"
+        },
+        {
+          "id": "D06",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D07",
+          "category": "action",
+          "deadline": "2026-11-12T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D08",
+          "category": "action",
+          "deadline": "2026-11-10T18:00:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D09",
+          "category": "action",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D10",
+          "category": "action",
+          "deadline": "2026-11-15T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D11",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D12",
+          "category": "other",
+          "deadline": "2026-11-11T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D13",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D14",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D15",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D16",
+          "category": "course",
+          "deadline": "2026-11-16T23:59:00+08:00",
+          "course": "数据结构",
+          "assignment": "Lab 6：二叉树",
+          "source": "rules"
+        },
+        {
+          "id": "D17",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D18",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D19",
+          "category": "action",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D20",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D21",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D22",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D23",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D24",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D25",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D26",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D27",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D28",
+          "category": "notice",
+          "deadline": "2026-11-20T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D29",
+          "category": "notice",
+          "deadline": "2026-11-15T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D30",
+          "category": "notice",
+          "deadline": "2026-11-12T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D31",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D32",
+          "category": "notice",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D33",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D34",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D35",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D36",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D37",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D38",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D39",
+          "category": "reply",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        },
+        {
+          "id": "D40",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "rules"
+        }
+      ]
+    },
+    {
+      "kind": "local",
+      "requestedModel": "local:qwen2.5:7b",
+      "actualModel": "local:qwen2.5:7b",
+      "status": "complete",
+      "metrics": {
+        "category": {
+          "correct": 32,
+          "total": 40,
+          "accuracy": 0.8
+        },
+        "deadline": {
+          "correct": 34,
+          "total": 40,
+          "accuracy": 0.85
+        },
+        "course": {
+          "correct": 30,
+          "total": 40,
+          "accuracy": 0.75
+        },
+        "assignment": {
+          "correct": 33,
+          "total": 40,
+          "accuracy": 0.825
+        },
+        "association": {
+          "correct": 30,
+          "total": 40,
+          "accuracy": 0.75,
+          "method": "linkMail rules; model rows may supply courseHint, not a model assignment linker",
+          "positive": {
+            "correct": 3,
+            "total": 10,
+            "accuracy": 0.3
+          },
+          "negative": {
+            "correct": 27,
+            "total": 30,
+            "accuracy": 0.9
+          },
+          "precision": {
+            "correct": 3,
+            "total": 3,
+            "accuracy": 1
+          }
+        },
+        "deadlinePositive": {
+          "correct": 10,
+          "total": 16,
+          "accuracy": 0.625
+        },
+        "deadlineNegative": {
+          "correct": 24,
+          "total": 24,
+          "accuracy": 1
+        },
+        "categoryByLabel": {
+          "reply": {
+            "correct": 4,
+            "total": 6,
+            "accuracy": 0.6666666666666666
+          },
+          "action": {
+            "correct": 6,
+            "total": 8,
+            "accuracy": 0.75
+          },
+          "course": {
+            "correct": 12,
+            "total": 12,
+            "accuracy": 1
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8,
+            "accuracy": 0.5
+          },
+          "other": {
+            "correct": 6,
+            "total": 6,
+            "accuracy": 1
+          }
+        },
+        "sourceCounts": {
+          "model": 40
+        },
+        "errors": [
+          {
+            "id": "D01",
+            "subject": "Lab 6 组队",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": "数据结构",
+              "assignment": "Lab 6：二叉树"
+            },
+            "actual": {
+              "id": "D01",
+              "category": "reply",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D02",
+            "subject": "读书报告选题",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D02",
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D03",
+            "subject": "Class presentation",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D03",
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D04",
+            "subject": "骨干培训参加确认",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D04",
+              "category": "notice",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D06",
+            "subject": "Fwd: 学院开放日志愿者招募",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D06",
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D09",
+            "subject": "本周课外锻炼打卡提醒",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-08T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D09",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D10",
+            "subject": "学费缴纳提醒",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D10",
+              "category": "other",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D11",
+            "subject": "借阅图书即将到期",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D11",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D13",
+            "subject": "Action required: reset your UIS password",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-14T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D13",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D17",
+            "subject": "数分作业 6 题目更正",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": "数分作业 6"
+            },
+            "actual": {
+              "id": "D17",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D19",
+            "subject": "线代 HW 7 截止顺延",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "线性代数",
+              "assignment": "线代 HW 7"
+            },
+            "actual": {
+              "id": "D19",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D20",
+            "subject": "Reminder: Reading Response 4",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": "Reading Response 4"
+            },
+            "actual": {
+              "id": "D20",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D22",
+            "subject": "读书报告要求调整",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D22",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D23",
+            "subject": "明天数分随堂小测",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D23",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D26",
+            "subject": "Fwd: 大学物理 习题 9 参考答案已上传",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "大学物理 B",
+              "assignment": "大学物理 习题 9"
+            },
+            "actual": {
+              "id": "D26",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D29",
+            "subject": "2026 年度国家奖学金评选通知",
+            "expected": {
+              "category": "notice",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D29",
+              "category": "other",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D30",
+            "subject": "第十届数学建模校赛报名",
+            "expected": {
+              "category": "notice",
+              "deadline": "2026-11-12T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D30",
+              "category": "other",
+              "deadline": "2026-11-12T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D32",
+            "subject": "【数据结构拓展讲座】图算法在推荐系统中的应用",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D32",
+              "category": "course",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D33",
+            "subject": "周末外拍活动",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D33",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          }
+        ]
+      },
+      "modelOnlyMetrics": {
+        "category": {
+          "correct": 32,
+          "total": 40,
+          "accuracy": 0.8
+        },
+        "deadline": {
+          "correct": 34,
+          "total": 40,
+          "accuracy": 0.85
+        },
+        "course": {
+          "correct": 30,
+          "total": 40,
+          "accuracy": 0.75
+        },
+        "assignment": {
+          "correct": 33,
+          "total": 40,
+          "accuracy": 0.825
+        },
+        "association": {
+          "correct": 30,
+          "total": 40,
+          "accuracy": 0.75,
+          "method": "linkMail rules; model rows may supply courseHint, not a model assignment linker",
+          "positive": {
+            "correct": 3,
+            "total": 10,
+            "accuracy": 0.3
+          },
+          "negative": {
+            "correct": 27,
+            "total": 30,
+            "accuracy": 0.9
+          },
+          "precision": {
+            "correct": 3,
+            "total": 3,
+            "accuracy": 1
+          }
+        },
+        "deadlinePositive": {
+          "correct": 10,
+          "total": 16,
+          "accuracy": 0.625
+        },
+        "deadlineNegative": {
+          "correct": 24,
+          "total": 24,
+          "accuracy": 1
+        },
+        "categoryByLabel": {
+          "reply": {
+            "correct": 4,
+            "total": 6,
+            "accuracy": 0.6666666666666666
+          },
+          "action": {
+            "correct": 6,
+            "total": 8,
+            "accuracy": 0.75
+          },
+          "course": {
+            "correct": 12,
+            "total": 12,
+            "accuracy": 1
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8,
+            "accuracy": 0.5
+          },
+          "other": {
+            "correct": 6,
+            "total": 6,
+            "accuracy": 1
+          }
+        },
+        "sourceCounts": {
+          "model": 40
+        },
+        "errors": [
+          {
+            "id": "D01",
+            "subject": "Lab 6 组队",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": "数据结构",
+              "assignment": "Lab 6：二叉树"
+            },
+            "actual": {
+              "id": "D01",
+              "category": "reply",
+              "deadline": "2026-11-03T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D02",
+            "subject": "读书报告选题",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D02",
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D03",
+            "subject": "Class presentation",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D03",
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D04",
+            "subject": "骨干培训参加确认",
+            "expected": {
+              "category": "reply",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D04",
+              "category": "notice",
+              "deadline": "2026-11-06T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D06",
+            "subject": "Fwd: 学院开放日志愿者招募",
+            "expected": {
+              "category": "reply",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D06",
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D09",
+            "subject": "本周课外锻炼打卡提醒",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-08T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D09",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D10",
+            "subject": "学费缴纳提醒",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D10",
+              "category": "other",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D11",
+            "subject": "借阅图书即将到期",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D11",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D13",
+            "subject": "Action required: reset your UIS password",
+            "expected": {
+              "category": "action",
+              "deadline": "2026-11-14T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D13",
+              "category": "action",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D17",
+            "subject": "数分作业 6 题目更正",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": "数分作业 6"
+            },
+            "actual": {
+              "id": "D17",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D19",
+            "subject": "线代 HW 7 截止顺延",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "线性代数",
+              "assignment": "线代 HW 7"
+            },
+            "actual": {
+              "id": "D19",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D20",
+            "subject": "Reminder: Reading Response 4",
+            "expected": {
+              "category": "course",
+              "deadline": "2026-11-09T23:59+08:00",
+              "course": "学术英语写作",
+              "assignment": "Reading Response 4"
+            },
+            "actual": {
+              "id": "D20",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": false,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D22",
+            "subject": "读书报告要求调整",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "中国近现代史纲要",
+              "assignment": "读书报告"
+            },
+            "actual": {
+              "id": "D22",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D23",
+            "subject": "明天数分随堂小测",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "数学分析 III",
+              "assignment": null
+            },
+            "actual": {
+              "id": "D23",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D26",
+            "subject": "Fwd: 大学物理 习题 9 参考答案已上传",
+            "expected": {
+              "category": "course",
+              "deadline": null,
+              "course": "大学物理 B",
+              "assignment": "大学物理 习题 9"
+            },
+            "actual": {
+              "id": "D26",
+              "category": "course",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": true,
+              "deadline": true,
+              "course": false,
+              "assignment": false,
+              "association": false
+            }
+          },
+          {
+            "id": "D29",
+            "subject": "2026 年度国家奖学金评选通知",
+            "expected": {
+              "category": "notice",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D29",
+              "category": "other",
+              "deadline": "2026-11-15T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D30",
+            "subject": "第十届数学建模校赛报名",
+            "expected": {
+              "category": "notice",
+              "deadline": "2026-11-12T23:59+08:00",
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D30",
+              "category": "other",
+              "deadline": "2026-11-12T23:59+08:00",
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          },
+          {
+            "id": "D32",
+            "subject": "【数据结构拓展讲座】图算法在推荐系统中的应用",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D32",
+              "category": "course",
+              "deadline": null,
+              "course": "数据结构",
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": false,
+              "assignment": true,
+              "association": false
+            }
+          },
+          {
+            "id": "D33",
+            "subject": "周末外拍活动",
+            "expected": {
+              "category": "notice",
+              "deadline": null,
+              "course": null,
+              "assignment": null
+            },
+            "actual": {
+              "id": "D33",
+              "category": "other",
+              "deadline": null,
+              "course": null,
+              "assignment": null,
+              "source": "model"
+            },
+            "correct": {
+              "category": false,
+              "deadline": true,
+              "course": true,
+              "assignment": true,
+              "association": true
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "batches": 10,
+        "modelBatches": 10,
+        "failedBatches": 0,
+        "invalidItems": 0,
+        "fallbackItems": 0,
+        "retriedBatches": 0,
+        "errors": []
+      },
+      "timing": {
+        "totalMs": 109819.56,
+        "logicalBatches": 5,
+        "averageLogicalBatchMs": 21963.91,
+        "apiCalls": 10,
+        "averageApiCallMs": 10980.58,
+        "calls": [
+          {
+            "elapsedMs": 11420.34,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 11071.72,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 12334.72,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 11689.49,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 11512.65,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 10734.77,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 10670.56,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 10436.65,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 10329.99,
+            "status": "completed"
+          },
+          {
+            "elapsedMs": 9604.94,
+            "status": "completed"
+          }
+        ],
+        "includesColdStart": "First model call may include Ollama loading; no warm-up is excluded."
+      },
+      "predictions": [
+        {
+          "id": "D01",
+          "category": "reply",
+          "deadline": "2026-11-03T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D02",
+          "category": "reply",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D03",
+          "category": "reply",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D04",
+          "category": "notice",
+          "deadline": "2026-11-06T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D05",
+          "category": "reply",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": "Lab 5：链表与栈",
+          "source": "model"
+        },
+        {
+          "id": "D06",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D07",
+          "category": "action",
+          "deadline": "2026-11-12T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D08",
+          "category": "action",
+          "deadline": "2026-11-10T18:00:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D09",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D10",
+          "category": "other",
+          "deadline": "2026-11-15T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D11",
+          "category": "action",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D12",
+          "category": "action",
+          "deadline": "2026-11-11T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D13",
+          "category": "action",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D14",
+          "category": "action",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D15",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D16",
+          "category": "course",
+          "deadline": "2026-11-16T23:59:00+08:00",
+          "course": "数据结构",
+          "assignment": "Lab 6：二叉树",
+          "source": "model"
+        },
+        {
+          "id": "D17",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D18",
+          "category": "course",
+          "deadline": null,
+          "course": "大学物理 B",
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D19",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D20",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D21",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": "Lab 5：链表与栈",
+          "source": "model"
+        },
+        {
+          "id": "D22",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D23",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D24",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D25",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D26",
+          "category": "course",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D27",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D28",
+          "category": "notice",
+          "deadline": "2026-11-20T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D29",
+          "category": "other",
+          "deadline": "2026-11-15T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D30",
+          "category": "other",
+          "deadline": "2026-11-12T23:59:00+08:00",
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D31",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D32",
+          "category": "course",
+          "deadline": null,
+          "course": "数据结构",
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D33",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D34",
+          "category": "notice",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D35",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D36",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D37",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D38",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D39",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        },
+        {
+          "id": "D40",
+          "category": "other",
+          "deadline": null,
+          "course": null,
+          "assignment": null,
+          "source": "model"
+        }
+      ]
+    }
+  ]
+}

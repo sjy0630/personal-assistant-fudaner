@@ -63,6 +63,7 @@ it.runIf(runs > 0)('主线「按时交 Lab 5」连续运行', async () => {
   }
   const passed = results.filter((r) => r.passed).length;
   console.log(`${kind}:${model.model} 通过 ${passed}/${runs}，计划平均 ${Math.round(results.reduce((n, r) => n + r.planMs, 0) / runs / 1000)} 秒`);
-  await writeFile(new URL(`./mainline-results-${kind}.json`, import.meta.url), JSON.stringify({ model: model.model, runs, passed, results }, null, 2));
+  const tag = (process.env.EVAL_OUTPUT_TAG ?? '').replace(/[^\w.-]/g, '');
+  await writeFile(new URL(`./mainline-results-${kind}${tag ? `-${tag}` : ''}.json`, import.meta.url), JSON.stringify({ model: model.model, runs, passed, results }, null, 2));
   expect(passed / runs).toBeGreaterThanOrEqual(0.9);
 }, 3_600_000);

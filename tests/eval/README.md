@@ -42,7 +42,42 @@ npx vitest run --config tests/eval/vitest.config.ts tests/eval/runtime.eval.ts
 - 截止字段在规则行与模型行中均使用生产代码共用的确定性 `extractDeadline`，不是独立模型日期抽取准确率。统一为 `Asia/Shanghai` 后精确到分钟；双方为空计对，非法时间计错。分别报告有截止与无截止样本。只给月日的截止按当日23:59标注，属于已公开评测约定；活动举行时间不是截止。只写“截止不变”不从作业标签补出截止。
 - 关联始终调用生产代码 `linkMail` 规则，模型行仅可能额外提供 `courseHint`。总体指标要求课程、作业同时正确；另报课程、作业、关联正例、负例和精确率。**不是模型版作业关联**。
 - 分开保存每项 `source`、模型/规则数量和分类器 diagnostics。流水线成绩含回退，`modelOnlyMetrics` 仅统计有效模型输出；全部回退不代表模型准确率。
-- 分类器按8封分批。记录每次 API 调用耗时与每逻辑批次平均墙钟耗时，包含首次加载、回退与重试；不是 token/s，不说明GPU驻留。
+- 分类器云端每批 8 封、本地每批 4 封（`EVAL_MAIL_BATCH` 可改）。记录每次 API 调用耗时与每逻辑批次平均墙钟耗时，包含首次加载、回退与重试；不是 token/s，不说明GPU驻留。
+- 模型只回答四个是非题（在等回信 / 某门课的事 / 可参加的机会 / 要你做事），分类由 `categoryOf` 按 需回复→课程相关→校园通知→需处理→其他 决定；系统自动发送、写明请勿回复的邮件不会被分成需回复（`autoSent`）。最终分类用 `finalCategory` 和课程表对齐，同步和评测共用。
+
+## 选数据集：调参集与人工集
+
+| 环境变量 | 作用 |
+|---|---|
+| `EVAL_DATASET=dev` | 用 `mails.dev.json`（40 封，AI 标注，专门调提示词） |
+| `EVAL_DATASET=human` | 用 `mails.human.json`（40 封人工标注，留作独立测试） |
+| 不设 | 用 16 封演示集，输出 `results.json` |
+| `EVAL_OUTPUT_TAG=名字` | 结果写 `results-<集>-<名字>.json` 和 `MATERIALS-REPORT-<集>-<名字>.md`，不覆盖别的结果 |
+
+规矩：只在调参集上改提示词；人工集每个版本只跑一次，报那一次的结果。看过人工集错误以后再改的版本，结果要标「非盲测」。
+
+```powershell
+$env:EVAL_DATASET = 'human'
+$env:EVAL_OUTPUT_TAG = 'local-1207-blind'
+$env:EVAL_KIND = 'local'
+$env:EVAL_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:EVAL_MODEL = 'qwen2.5:7b'
+npx vitest run --config tests/eval/vitest.config.ts tests/eval/mail.eval.ts
+```
+
+## 快速收集：群通知、截图 → 计划
+
+`capture.eval.ts` 把每条通知交给生产代码 `extractCapture`，按课程、任务、截止时间、提交方式四个字段计分（多任务按最优配对，多抽或漏抽都扣分）。`capture-notices.json` 20 条用来调，`capture-notices.holdout.json` 20 条在调好以后才写、只跑一次。
+
+```powershell
+$env:EVAL_CAPTURE_SET = 'holdout'   # 不设则用调参集
+$env:EVAL_KIND = 'local'            # 不设则只跑规则
+$env:EVAL_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:EVAL_MODEL = 'qwen2.5:7b'
+npx vitest run --config tests/eval/vitest.config.ts tests/eval/capture.eval.ts
+```
+
+结果写 `capture-results-[holdout-]<rules|local|cloud>.json`，`filledByRules` 记下有几条是模型漏了、由规则补上的。
 - 评测断言检查数据、调用链及计分正确性，不把当前小样本是否达到产品目标准确率作为测试是否通过的依据。
 
 M 提供正式标注后，按同一格式替换邮件数组，同时更新元数据来源、样本数、标签政策与人工复核状态；先核对课程/作业名称，再运行。不要把演示标注改个文件名充作人工集。
@@ -83,7 +118,7 @@ npx vitest run --config tests/eval/vitest.config.ts tests/eval/prompts.eval.ts
 
 ## 决赛主线「按时交 Lab 5」连续运行
 
-每次都用全新的演示库，说一句“帮我安排 Lab 5”，再执行后台工单。检查六个步骤是否走完、计划是否包含助教要求的报告、时间是否说错、清单是否完整，结果保存到 `mainline-results-local.json` 或 `mainline-results-cloud.json`。
+每次都用全新的演示库，说一句“帮我安排 Lab 5”，再执行后台工单。检查六个步骤是否走完、计划是否包含助教要求的报告、时间是否说错、清单是否完整，结果保存到 `mainline-results-local.json` 或 `mainline-results-cloud.json`；设 `EVAL_OUTPUT_TAG` 时文件名后面加上这个标签，不覆盖旧结果。
 
 ```powershell
 $env:EVAL_MAINLINE = '20'

@@ -1,0 +1,875 @@
+{
+  "generatedAt": "2026-12-06T17:54:34.319Z",
+  "dataset": "capture-notices-holdout-v1",
+  "mode": "rules",
+  "accuracy": 0.8571428571428571,
+  "correct": 66,
+  "total": 77,
+  "byField": {
+    "course": {
+      "correct": 18,
+      "total": 19,
+      "accuracy": 0.9473684210526315
+    },
+    "task": {
+      "correct": 15,
+      "total": 19,
+      "accuracy": 0.7894736842105263
+    },
+    "dueAt": {
+      "correct": 16,
+      "total": 19,
+      "accuracy": 0.8421052631578947
+    },
+    "submitMethod": {
+      "correct": 16,
+      "total": 19,
+      "accuracy": 0.8421052631578947
+    }
+  },
+  "fallbacks": 20,
+  "filledByRules": 0,
+  "avgMs": 0,
+  "rows": [
+    {
+      "id": "H01",
+      "source": "rules",
+      "ms": 4,
+      "score": {
+        "id": "H01",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "线性代数",
+          "courseId": "1004",
+          "task": "HW 8",
+          "dueAt": "2026-12-16T12:00:00+08:00",
+          "dueText": "下周三）中午 12:00",
+          "dueFrom": "notice",
+          "submitMethod": "eLearning",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "source": "rules",
+      "ms": 1,
+      "score": {
+        "id": "H02",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "数据结构",
+          "courseId": "1001",
+          "task": "Lab 7",
+          "dueAt": "2026-12-20T23:59:00+08:00",
+          "dueText": "下周日晚上 11 点 59 分",
+          "dueFrom": "notice",
+          "submitMethod": "eLearning",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "source": "rules",
+      "ms": 1,
+      "score": {
+        "id": "H03",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "大学物理 B",
+          "courseId": "1003",
+          "task": "大物习题11",
+          "dueAt": "2026-12-11T23:59:00+08:00",
+          "dueText": "周五",
+          "dueFrom": "notice",
+          "submitMethod": "纸质版",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "source": "rules",
+      "ms": 1,
+      "score": {
+        "id": "H04",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "学术英语写作",
+          "courseId": "1005",
+          "task": "Reading Response 6",
+          "dueAt": "2026-12-11T18:00:00+08:00",
+          "dueText": "this Friday 6 pm",
+          "dueFrom": "notice",
+          "submitMethod": "eLearning",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H05",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "中国近现代史纲要",
+          "courseId": "1006",
+          "task": "读书报告",
+          "dueAt": "2026-12-14T23:59:00+08:00",
+          "dueText": "周一",
+          "dueFrom": "notice",
+          "submitMethod": "发邮件到 jindaishi2026@163.com",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H06",
+        "correct": 3,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 0,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": [
+          "task: 期望 [\"分工\"]，得到 null"
+        ]
+      },
+      "tasks": [
+        {
+          "course": null,
+          "task": null,
+          "dueAt": "2026-12-17T23:59:00+08:00",
+          "dueText": "下周四",
+          "dueFrom": "notice",
+          "submitMethod": "腾讯文档",
+          "pending": [
+            "course",
+            "task"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H07",
+        "correct": 1,
+        "total": 1,
+        "fields": {
+          "course": {
+            "correct": 0,
+            "total": 0
+          },
+          "task": {
+            "correct": 0,
+            "total": 0
+          },
+          "dueAt": {
+            "correct": 0,
+            "total": 0
+          },
+          "submitMethod": {
+            "correct": 0,
+            "total": 0
+          }
+        },
+        "misses": []
+      },
+      "tasks": []
+    },
+    {
+      "id": "H08",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H08",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "数学分析 III",
+          "courseId": "1002",
+          "task": "数分第7次作业",
+          "dueAt": "2026-12-10T16:00:00+08:00",
+          "dueText": "明天下午4点",
+          "dueFrom": "notice",
+          "submitMethod": "交到数学楼信箱",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H09",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "数据结构",
+          "courseId": "1001",
+          "task": "Lab 6",
+          "dueAt": "2026-12-09T22:00:00+08:00",
+          "dueText": "今晚十点",
+          "dueFrom": "notice",
+          "submitMethod": "发邮件到 ds_ta@fudan.edu.cn",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H10",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": null,
+          "task": "前扫码填报名",
+          "dueAt": "2026-12-12T23:59:00+08:00",
+          "dueText": "周六",
+          "dueFrom": "notice",
+          "submitMethod": "问卷",
+          "pending": [
+            "course"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H11",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H11",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "线性代数",
+          "courseId": "1004",
+          "task": "HW8",
+          "dueAt": "2026-12-16T12:00:00+08:00",
+          "dueText": "下周三中午12点",
+          "dueFrom": "notice",
+          "submitMethod": null,
+          "pending": [
+            "submitMethod"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H12",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H12",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "大学物理 B",
+          "courseId": "1003",
+          "task": "实验报告",
+          "dueAt": "2026-12-15T23:59:00+08:00",
+          "dueText": "12/15 23:59",
+          "dueFrom": "notice",
+          "submitMethod": "学习通",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H13",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H13",
+        "correct": 3,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 0,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": [
+          "dueAt: 期望 \"2026-12-21T09:00:00+08:00\"，得到 null"
+        ]
+      },
+      "tasks": [
+        {
+          "course": "学术英语写作",
+          "courseId": "1005",
+          "task": "Essay Draft 3",
+          "dueAt": null,
+          "dueText": null,
+          "submitMethod": "eLearning",
+          "pending": [
+            "dueAt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H14",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H14",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": null,
+          "task": "作业",
+          "dueAt": null,
+          "dueText": null,
+          "submitMethod": null,
+          "pending": [
+            "course",
+            "dueAt",
+            "submitMethod"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H15",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H15",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "数据结构",
+          "courseId": "1001",
+          "task": "Lab 8",
+          "dueAt": "2026-12-28T23:59:00+08:00",
+          "dueText": "12 月 28 日 23:59",
+          "dueFrom": "notice",
+          "submitMethod": null,
+          "pending": [
+            "submitMethod"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H16",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H16",
+        "correct": 0,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 0,
+            "total": 1
+          },
+          "task": {
+            "correct": 0,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 0,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 0,
+            "total": 1
+          }
+        },
+        "misses": [
+          "多抽了一项：\"半的课程展示\""
+        ]
+      },
+      "tasks": [
+        {
+          "course": null,
+          "task": "半的课程展示",
+          "dueAt": null,
+          "dueText": null,
+          "submitMethod": null,
+          "pending": [
+            "course",
+            "dueAt",
+            "submitMethod"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H17",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H17",
+        "correct": 2,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 0,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 0,
+            "total": 1
+          }
+        },
+        "misses": [
+          "dueAt: 期望 \"2026-12-21T23:59:00+08:00\"，得到 null",
+          "submitMethod: 期望 [\"上课\",\"课上\",\"纸质\",\"课堂\"]，得到 null"
+        ]
+      },
+      "tasks": [
+        {
+          "course": "数学分析 III",
+          "courseId": "1002",
+          "task": "数分作业8",
+          "dueAt": null,
+          "dueText": null,
+          "submitMethod": null,
+          "pending": [
+            "dueAt",
+            "submitMethod"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H18",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H18",
+        "correct": 4,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 1,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": []
+      },
+      "tasks": [
+        {
+          "course": "线性代数",
+          "courseId": "1004",
+          "task": "线代作业",
+          "dueAt": "2026-12-13T23:59:00+08:00",
+          "dueText": "周日 24:00",
+          "dueFrom": "notice",
+          "submitMethod": "eLearning",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H19",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H19",
+        "correct": 3,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 0,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 1,
+            "total": 1
+          }
+        },
+        "misses": [
+          "task: 期望 [\"peerreview\",\"表格\",\"互评\"]，得到 \"问卷\""
+        ]
+      },
+      "tasks": [
+        {
+          "course": "学术英语写作",
+          "courseId": "1005",
+          "task": "问卷",
+          "dueAt": "2026-12-14T18:00:00+08:00",
+          "dueText": "12 月 14 日 18:00",
+          "dueFrom": "notice",
+          "submitMethod": "问卷星",
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "H20",
+      "source": "rules",
+      "ms": 0,
+      "score": {
+        "id": "H20",
+        "correct": 2,
+        "total": 4,
+        "fields": {
+          "course": {
+            "correct": 1,
+            "total": 1
+          },
+          "task": {
+            "correct": 0,
+            "total": 1
+          },
+          "dueAt": {
+            "correct": 1,
+            "total": 1
+          },
+          "submitMethod": {
+            "correct": 0,
+            "total": 1
+          }
+        },
+        "misses": [
+          "task: 期望 [\"归还\",\"还书\",\"教材\"]，得到 null",
+          "submitMethod: 期望 [\"服务台\",\"总馆\"]，得到 null"
+        ]
+      },
+      "tasks": [
+        {
+          "course": null,
+          "task": null,
+          "dueAt": "2026-12-31T23:59:00+08:00",
+          "dueText": "12 月 31 日",
+          "dueFrom": "notice",
+          "submitMethod": null,
+          "pending": [
+            "course",
+            "task",
+            "submitMethod"
+          ]
+        }
+      ]
+    }
+  ]
+}

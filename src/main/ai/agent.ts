@@ -20,6 +20,7 @@ import { queryArguments, queryRange, queryResultContext, shanghaiTime } from './
 import { goalReceipt, needsGoalReceipt, focusGoalOperation, goalOperationPrompt, goalOperationTool, goalToolContext, createGoalTurn } from './goal-receipt';
 import { changeNoticeFollows } from '../notices/sync';
 import { createPlanTurn, planCards, assignmentToPlan, templatePlanLlm, type AssignmentPlan } from './assignment-plan';
+import { captureContext, captureRequest, captureTitle, captureView, ruleCapture, saveCapture } from './quick-capture';
 
 const MAX_STEPS = 8;
 
@@ -178,6 +179,12 @@ function cardsFromTool(tool: string, text: string): CardRef[] {
   const j = parseJsonLoose<Record<string, unknown>>(text);
   if (!j || Array.isArray(j)) return [];
   if (tool === 'plan_assignment') return planCards(j as unknown as AssignmentPlan);
+  if (tool === 'save_capture' && Array.isArray(j.saved)) {
+    return (j.saved as Record<string, unknown>[]).flatMap((x) => typeof x.id === 'string' ? [{
+      type: 'task' as const, id: x.id, title: String(x.task ?? '任务'),
+      subtitle: [typeof x.course === 'string' && x.course !== '待确认' ? `所属：${x.course}` : '', typeof x.due === 'string' && x.due !== '待确认' ? `截止 ${x.due.slice(5)}` : ''].filter(Boolean).join(' · ') || '快速收集',
+    }] : []);
+  }
   if (tool === 'start_background_task' && typeof j.ticketId === 'string') return [{ type: 'ticket', id: j.ticketId, title: '后台任务', subtitle: '已开始' }];
   if (typeof j.id !== 'string' || !j.id) return [];
   const title = typeof j.title === 'string' ? j.title : undefined;
@@ -537,6 +544,34 @@ export class ChatAgent {
     }).join('\n\n');
   }
 
+  /** 没有模型时的快速收集：规则读通知；字段齐了直接记进计划，有待确认的先列出来请用户补全 */
+  private captureWithoutModel(notice: string, now: Date): ChatMessage {
+    const tasks = ruleCapture(notice, now.getTime(), captureContext(this.repo));
+    const toolCall = (ok: boolean, summary: string) => [{ server: 'fudaner-local', name: 'save_capture', args: { notice }, ok, summary }];
+    if (!tasks.length) {
+      return this.repo.addMessage({ role: 'assistant', content: '这条通知里没读出要交的作业或截止时间。如果确实有要做的事，可以写成「Lab 6 周五 23:59 前交 eLearning」再发一次。', toolCalls: toolCall(false, '没有读出任务') });
+    }
+    const lines = tasks.map((t) => {
+      const v = captureView(t);
+      return `· ${v.task}｜课程：${v.course}｜截止：${v.due}｜提交：${v.submit}`;
+    });
+    if (tasks.some((t) => t.pending.length)) {
+      const missing = [...new Set(tasks.flatMap((t) => captureView(t).pending))].join('、');
+      return this.repo.addMessage({
+        role: 'assistant',
+        content: `从通知里读到：\n${lines.join('\n')}\n\n${missing}还没写清，先不记进计划。补全后再发一次（如「帮我记一下：数分作业 6 周五 22:00 前交纸质版」）；连接模型后我可以直接追问。`,
+        toolCalls: toolCall(true, `${missing}待确认`),
+      });
+    }
+    const saved = tasks.map((t) => ({ task: t, id: saveCapture(this.repo, t).id }));
+    this.channels.changed('goals');
+    return this.repo.addMessage({
+      role: 'assistant', content: `记下了：\n${lines.join('\n')}`,
+      cards: saved.map(({ task, id }) => ({ type: 'task', id, title: captureTitle(task), subtitle: [task.course ? `所属：${task.course}` : '', task.dueAt ? `截止 ${fmt(task.dueAt)}` : ''].filter(Boolean).join(' · ') })),
+      toolCalls: toolCall(true, `记下 ${saved.length} 项`),
+    });
+  }
+
   /** 没有配置模型时的规则回复，保证演示模式下也能基本使用 */
   private async withoutModel(text: string, refs: CardRef[]): Promise<ChatMessage> {
     if (refs.some((ref) => ref.type === 'resource')) {
@@ -548,6 +583,8 @@ export class ChatAgent {
       this.publish();
       return this.withModel(templatePlanLlm(this.repo, planTarget, now.getTime()), text, refs);
     }
+    const notice = captureRequest(text);
+    if (notice) return this.captureWithoutModel(notice, now);
     if (/ddl|截止|作业|deadline/i.test(text)) {
       const items = this.repo.listItems({ kind: 'assignment', done: false, dueAfter: now.toISOString(), dueBefore: new Date(now.getTime() + 7 * 86_400_000).toISOString() });
       const content = items.length ? `接下来 7 天还没交的作业有 ${items.length} 个：\n${items.map((i) => `· ${i.title}，${fmt(i.dueAt!)} 截止`).join('\n')}` : '接下来 7 天没有没交的作业 🎉';
