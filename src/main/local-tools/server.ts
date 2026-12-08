@@ -5,6 +5,7 @@ import type { Channels } from '../engine/channels';
 import { buildToday } from '../today';
 import { lexicalScore } from '../ai/memory-recall';
 import { savePlan } from '../ai/assignment-plan';
+import { captureContext, captureView, groundCapture, saveCapture } from '../ai/quick-capture';
 import type { Item } from '../../shared/types';
 import type { ImportResult } from '../activities/sync';
 import type { LiteratureQuery, LiteratureRecord } from '../sources/library-search';
@@ -192,6 +193,30 @@ export function createLocalServer(
       const plan = savePlan(repo, a);
       channels.changed('goals');
       return json(plan);
+    });
+
+    server.registerTool('save_capture', {
+      description: '快速收集：把用户转发的群通知、截图里要做的事记进计划。先从通知里读出课程、任务、截止时间和提交方式再调用；程序会核对，通知里没写清的字段返回「待确认」且不写入，先问用户，用户确认或补充后带 confirmed=true 再调用。',
+      inputSchema: {
+        notice: z.string().max(4000).describe('通知原文；只有截图时写截图里的文字'),
+        tasks: z.array(z.object({
+          course: z.string().nullable().optional().describe('课程名，通知没提到填 null'),
+          task: z.string().min(1).max(60).describe('要做什么，如「数分作业 6」「Lab 6」'),
+          due_text: z.string().nullable().optional().describe('通知里截止时间的原话，如「本周五晚 22:00 前」'),
+          due: z.string().nullable().optional().describe('截止时间，上海时间 YYYY-MM-DD HH:MM'),
+          submit: z.string().nullable().optional().describe('提交方式，如「eLearning」「纸质版课上交」'),
+        })).min(1).max(5),
+        confirmed: z.boolean().optional().describe('用户已经确认、补充过待确认的字段时为 true'),
+      },
+    }, async (a) => {
+      const ctx = captureContext(repo);
+      const drafts = a.tasks.map((t) => groundCapture(t, a.notice, Date.now(), ctx, { trusted: a.confirmed }));
+      if (!a.confirmed && drafts.some((d) => d.pending.length)) {
+        return json({ saved: [], drafts: drafts.map(captureView), note: '有字段待确认，还没有写入。请把「待确认」的字段问清楚；用户确认或补充后，把补充的内容填进对应字段，带 confirmed=true 再调用。' });
+      }
+      const saved = drafts.filter((d) => d.task).map((d) => ({ id: saveCapture(repo, d).id, ...captureView(d) }));
+      channels.changed('goals');
+      return json({ saved });
     });
 
     server.registerTool('schedule_followup', {

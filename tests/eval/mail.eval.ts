@@ -4,18 +4,20 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { AppContext } from '../../src/main/app-context';
 import { OpenAiCompatClient, type LlmClient, type LlmMessage, type LlmOptions } from '../../src/main/ai/llm';
-import { classifyMails, ruleClassify, type MailAi } from '../../src/main/ai/mail';
+import { classifyMails, finalCategory, mailCourseContext, ruleClassify, type MailAi } from '../../src/main/ai/mail';
 import { linkMail } from '../../src/main/courses/registry';
 import { DemoElearningClient, DemoMailClient } from '../../src/main/demo/demo';
 import { nullChannels } from '../../src/main/engine/channels';
 import { score, validateSamples, type MailSample, type Metric, type Prediction } from './metrics';
 
-// EVAL_DATASET=human 使用人工标注集（mails.human.json），结果另存，不覆盖演示集结果。
-const human = process.env.EVAL_DATASET === 'human';
-const fixtureUrl = new URL(human ? '../fixtures/mails.human.json' : '../fixtures/mails.json', import.meta.url);
-const metadataUrl = new URL(human ? '../fixtures/mails.human.meta.json' : '../fixtures/mails.meta.json', import.meta.url);
-const resultUrl = new URL(human ? './results-human.json' : './results.json', import.meta.url);
-const materialUrl = new URL(human ? './MATERIALS-REPORT-HUMAN.md' : './MATERIALS-REPORT.md', import.meta.url);
+// EVAL_DATASET=human 使用人工标注集（mails.human.json），=dev 使用调提示词用的开发集（mails.dev.json），结果另存，不覆盖演示集结果。
+// EVAL_OUTPUT_TAG=xxx 时结果写到 results-<集>-xxx.json，不覆盖已有的报告。
+const dataset = process.env.EVAL_DATASET === 'human' || process.env.EVAL_DATASET === 'dev' ? process.env.EVAL_DATASET : '';
+const tag = process.env.EVAL_OUTPUT_TAG ? `-${process.env.EVAL_OUTPUT_TAG.replace(/[^\w.-]/g, '')}` : '';
+const fixtureUrl = new URL(dataset ? `../fixtures/mails.${dataset}.json` : '../fixtures/mails.json', import.meta.url);
+const metadataUrl = new URL(dataset ? `../fixtures/mails.${dataset}.meta.json` : '../fixtures/mails.meta.json', import.meta.url);
+const resultUrl = new URL(`./results${dataset ? `-${dataset}` : ''}${tag}.json`, import.meta.url);
+const materialUrl = new URL(`./MATERIALS-REPORT${dataset ? `-${dataset.toUpperCase()}` : ''}${tag}.md`, import.meta.url);
 type Kind = 'cloud' | 'local';
 type DatasetMetadata = {
   datasetId: string; provenance: string; independentHumanLabels: boolean; formalCompetitionDataset: boolean;
@@ -92,12 +94,13 @@ async function evaluate(samples: MailSample[], now: Date, kind: 'rules' | Kind, 
     }).item);
     const calls: CallTiming[] = [];
     const started = performance.now();
-    const classified = client ? await classifyMails(items, timedClient(client, calls), { now }) : null;
+    const classified = client ? await classifyMails(items, timedClient(client, calls), { now, courses: mailCourseContext(ctx.repo), batchSize: process.env.EVAL_MAIL_BATCH ? Number(process.env.EVAL_MAIL_BATCH) : undefined }) : null;
     const predictions: Prediction[] = items.map((item, index) => {
       const ai: MailAi = classified?.results.get(item.id) ?? ruleClassify(item, now);
       const linked = linkMail(ctx.repo, item, ai.courseHint);
       return {
-        id: samples[index].id, category: ai.category, deadline: ai.deadline ?? null,
+        // 和同步时一样，按课程表修正后的分类才是界面上看到的分类
+        id: samples[index].id, category: finalCategory(ai.category, linked), deadline: ai.deadline ?? null,
         course: linked.course?.name ?? null, assignment: linked.assignment?.title ?? null,
         source: client ? ai.source : 'rules',
       };
@@ -159,7 +162,7 @@ it('评测虚构邮件并输出规则/模型来源、分项指标和错例', asy
       deadline: 'Both rows use the production deterministic extractDeadline grounded in mail text, not model date extraction. Asia/Shanghai exact minute; null==null; invalid timestamps are wrong. Date-only textual deadlines use the documented 23:59 convention.',
       association: 'Exact course and assignment pair from linkMail rules; model courseHint may assist course lookup. No model assignment linker is implemented.',
       fallback: 'metrics includes fallbacks with explicit sourceCounts; modelOnlyMetrics selects items whose classification source is model, but their dates and associations still use common deterministic rules. A fallback-only run is not model accuracy.',
-      timing: 'Fixed batches of 8, total pipeline wall time divided by logical batch count includes retries and cold start; API call durations are also recorded.',
+      timing: 'Logical batches of 8 mails (the classifier itself sends 4 per call to local models, 8 to cloud); total pipeline wall time divided by logical batch count includes retries and cold start; API call durations are also recorded.',
       targets: { category: 0.85, deadline: 0.9, association: 0.8, formalValidation: false },
     },
     machine: { cpu: cpus()[0]?.model ?? 'unknown', memoryGiB: round(totalmem() / 1024 ** 3), node: process.version, platform: process.platform, gpu: 'Not auto-detected; verify separately before reporting GPU inference.' },
@@ -180,7 +183,7 @@ it('评测虚构邮件并输出规则/模型来源、分项指标和错例', asy
     '评测方法：读取虚构邮件及标注，使用相同课程总表分别评估规则和明确配置的模型分类；分类按单标签比较。规则行与模型行的截止字段均由生产代码共用的确定性 extractDeadline 从邮件原文提取，按上海时区精确到分钟，双方为空也计对，不代表独立的模型日期抽取准确率。关联使用现有 linkMail 规则，对课程与作业成对比对，并单列关联正负例；没有实现模型版作业关联。', '',
     '耗时是每批8封、含首次加载与失败重试的流水线墙钟时间；不是 token/s，也不能据此证明模型全部驻留GPU。规则回退会单独计数；回退结果不能当作模型准确率。', '',
     `机器实测：${result.machine.cpu}，物理内存 ${result.machine.memoryGiB} GiB，${result.machine.platform}，${result.machine.node}；显卡和GPU驻留须另行验证。`, '',
-    `本次未做正式样本泛化验证、跨模型统计显著性检验、真实账号数据测试；不得在说明书中填成正式达标。完整错例与调用耗时见 ${human ? 'results-human.json' : 'results.json'}。`, '',
+    `本次未做正式样本泛化验证、跨模型统计显著性检验、真实账号数据测试；不得在说明书中填成正式达标。完整错例与调用耗时见 ${fileURLToPath(resultUrl).split(/[\\/]/).at(-1)}。`, '',
   ].join('\n');
   await writeFile(materialUrl, report, 'utf8');
   console.log(warning);

@@ -1,0 +1,332 @@
+{
+  "generatedAt": "2026-12-07T18:42:28.716Z",
+  "datasetId": "human-labeled-2026-12-07-v2",
+  "method": "用各次运行保存的分类预测，按第二轮复核后的标签重新计分；没有重新调用模型。截止时间和作业关联的标签没有变，成绩不变。",
+  "caveat": "复核候选是在看过模型预测之后挑出的，复核后的成绩可能偏高；v1 为复核前成绩。",
+  "runs": [
+    {
+      "file": "results-human.json",
+      "note": "11/7 旧版",
+      "model": "rules",
+      "v1": {
+        "correct": 21,
+        "accuracy": 0.525
+      },
+      "v2": {
+        "correct": 25,
+        "total": 40,
+        "accuracy": 0.625,
+        "byCategory": {
+          "reply": {
+            "correct": 4,
+            "total": 6
+          },
+          "action": {
+            "correct": 3,
+            "total": 6
+          },
+          "course": {
+            "correct": 11,
+            "total": 15
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8
+          },
+          "other": {
+            "correct": 3,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human.json",
+      "note": "11/7 旧版",
+      "model": "cloud:deepseek-chat",
+      "v1": {
+        "correct": 28,
+        "accuracy": 0.7
+      },
+      "v2": {
+        "correct": 33,
+        "total": 40,
+        "accuracy": 0.825,
+        "byCategory": {
+          "reply": {
+            "correct": 6,
+            "total": 6
+          },
+          "action": {
+            "correct": 6,
+            "total": 6
+          },
+          "course": {
+            "correct": 12,
+            "total": 15
+          },
+          "notice": {
+            "correct": 6,
+            "total": 8
+          },
+          "other": {
+            "correct": 3,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human.json",
+      "note": "11/7 旧版",
+      "model": "local:qwen2.5:7b",
+      "v1": {
+        "correct": 19,
+        "accuracy": 0.475
+      },
+      "v2": {
+        "correct": 26,
+        "total": 40,
+        "accuracy": 0.65,
+        "byCategory": {
+          "reply": {
+            "correct": 1,
+            "total": 6
+          },
+          "action": {
+            "correct": 2,
+            "total": 6
+          },
+          "course": {
+            "correct": 12,
+            "total": 15
+          },
+          "notice": {
+            "correct": 8,
+            "total": 8
+          },
+          "other": {
+            "correct": 3,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-local-1207-blind.json",
+      "note": "12/7 盲测",
+      "model": "rules",
+      "v1": {
+        "correct": 22,
+        "accuracy": 0.55
+      },
+      "v2": {
+        "correct": 26,
+        "total": 40,
+        "accuracy": 0.65,
+        "byCategory": {
+          "reply": {
+            "correct": 4,
+            "total": 6
+          },
+          "action": {
+            "correct": 3,
+            "total": 6
+          },
+          "course": {
+            "correct": 12,
+            "total": 15
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8
+          },
+          "other": {
+            "correct": 3,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-local-1207-blind.json",
+      "note": "12/7 盲测",
+      "model": "local:qwen2.5:7b",
+      "v1": {
+        "correct": 24,
+        "accuracy": 0.6
+      },
+      "v2": {
+        "correct": 31,
+        "total": 40,
+        "accuracy": 0.775,
+        "byCategory": {
+          "reply": {
+            "correct": 5,
+            "total": 6
+          },
+          "action": {
+            "correct": 3,
+            "total": 6
+          },
+          "course": {
+            "correct": 13,
+            "total": 15
+          },
+          "notice": {
+            "correct": 6,
+            "total": 8
+          },
+          "other": {
+            "correct": 4,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-local-1207-after-guard.json",
+      "note": "12/7 加兜底后重跑（非盲测）",
+      "model": "rules",
+      "v1": {
+        "correct": 22,
+        "accuracy": 0.55
+      },
+      "v2": {
+        "correct": 26,
+        "total": 40,
+        "accuracy": 0.65,
+        "byCategory": {
+          "reply": {
+            "correct": 4,
+            "total": 6
+          },
+          "action": {
+            "correct": 3,
+            "total": 6
+          },
+          "course": {
+            "correct": 12,
+            "total": 15
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8
+          },
+          "other": {
+            "correct": 3,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-local-1207-after-guard.json",
+      "note": "12/7 加兜底后重跑（非盲测）",
+      "model": "local:qwen2.5:7b",
+      "v1": {
+        "correct": 25,
+        "accuracy": 0.625
+      },
+      "v2": {
+        "correct": 33,
+        "total": 40,
+        "accuracy": 0.825,
+        "byCategory": {
+          "reply": {
+            "correct": 5,
+            "total": 6
+          },
+          "action": {
+            "correct": 4,
+            "total": 6
+          },
+          "course": {
+            "correct": 13,
+            "total": 15
+          },
+          "notice": {
+            "correct": 6,
+            "total": 8
+          },
+          "other": {
+            "correct": 5,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-cloud-1207.json",
+      "note": "12/7 云端",
+      "model": "rules",
+      "v1": {
+        "correct": 22,
+        "accuracy": 0.55
+      },
+      "v2": {
+        "correct": 28,
+        "total": 40,
+        "accuracy": 0.7,
+        "byCategory": {
+          "reply": {
+            "correct": 4,
+            "total": 6
+          },
+          "action": {
+            "correct": 3,
+            "total": 6
+          },
+          "course": {
+            "correct": 12,
+            "total": 15
+          },
+          "notice": {
+            "correct": 4,
+            "total": 8
+          },
+          "other": {
+            "correct": 5,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "file": "results-human-cloud-1207.json",
+      "note": "12/7 云端",
+      "model": "cloud:deepseek-chat",
+      "v1": {
+        "correct": 29,
+        "accuracy": 0.725
+      },
+      "v2": {
+        "correct": 36,
+        "total": 40,
+        "accuracy": 0.9,
+        "byCategory": {
+          "reply": {
+            "correct": 6,
+            "total": 6
+          },
+          "action": {
+            "correct": 6,
+            "total": 6
+          },
+          "course": {
+            "correct": 13,
+            "total": 15
+          },
+          "notice": {
+            "correct": 7,
+            "total": 8
+          },
+          "other": {
+            "correct": 4,
+            "total": 5
+          }
+        }
+      }
+    }
+  ]
+}

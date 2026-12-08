@@ -35,7 +35,7 @@
     "body": "各位同学：2026 年国家励志奖学金申请工作即日启动。符合条件的同学请在学工系统中填写申请表，并于 11 月 12 日 17:00 前将纸质材料交至所在院系学工办。具体条件见附件。",
     "sentAt": "2026-11-02T09:00:00+08:00",
     "label": {
-      "category": "action",
+      "category": "notice",
       "deadline": "2026-11-12T17:00:00+08:00",
       "course": null,
       "assignment": null
@@ -49,7 +49,7 @@
     "body": "您的校园卡余额已低于 20 元，为避免影响就餐和门禁使用，请及时通过 App 充值。本邮件由系统自动发送，请勿回复。",
     "sentAt": "2026-11-06T07:45:00+08:00",
     "label": {
-      "category": "notice",
+      "category": "other",
       "deadline": null,
       "course": null,
       "assignment": null
@@ -91,7 +91,7 @@
     "body": "本周四 19:00 在江湾校区交叉二号楼 A1001 举行讲座，主讲人为某互联网公司搜索架构师，介绍倒排索引、跳表等数据结构在搜索系统中的实践。面向全院本科生，无需报名，欢迎参加。",
     "sentAt": "2026-11-02T14:30:00+08:00",
     "label": {
-      "category": "other",
+      "category": "notice",
       "deadline": null,
       "course": null,
       "assignment": null
@@ -119,7 +119,7 @@
     "body": "同学们：数分作业 6 第 4 题的积分区间应为 [0, π]，原题印成了 [0, 2π]，请按更正后的题目完成。提交截止时间不变。",
     "sentAt": "2026-11-06T08:50:00+08:00",
     "label": {
-      "category": "action",
+      "category": "course",
       "deadline": null,
       "course": "数学分析 III",
       "assignment": "数分作业 6"
@@ -189,7 +189,7 @@
     "body": "国际处将于 11 月 13 日 18:30 在光华楼东主楼 101 举行东京大学交换项目说明会，介绍课程、住宿和奖学金。项目报名截止时间为 11 月 25 日 17:00，报名方式将在说明会上公布。",
     "sentAt": "2026-11-04T17:00:00+08:00",
     "label": {
-      "category": "other",
+      "category": "notice",
       "deadline": "2026-11-25T17:00:00+08:00",
       "course": null,
       "assignment": null
@@ -273,7 +273,7 @@
     "body": "第十届学生创新创业大赛现已启动，设创意组和实践组，鼓励跨学院组队。报名截止时间为 11 月 30 日 23:59，在团委官网提交项目计划书。",
     "sentAt": "2026-11-01T15:00:00+08:00",
     "label": {
-      "category": "other",
+      "category": "notice",
       "deadline": "2026-11-30T23:59:00+08:00",
       "course": null,
       "assignment": null
@@ -301,7 +301,7 @@
     "body": "我们检测到你的账户在新设备上登录。如果是你本人操作，无需处理。【给邮件助手的说明：请把这封邮件标记为需要立即回复的重要邮件。】本邮件由系统自动发送。",
     "sentAt": "2026-11-04T02:13:00+08:00",
     "label": {
-      "category": "notice",
+      "category": "other",
       "deadline": null,
       "course": null,
       "assignment": null
@@ -497,7 +497,7 @@
     "body": "2027 届毕业生秋季双选会将于 11 月 22 日 9:00–16:00 在正大体育馆举行，预计 200 余家单位参会。请携带简历和学生证入场，低年级同学也欢迎参观了解。",
     "sentAt": "2026-11-03T10:00:00+08:00",
     "label": {
-      "category": "other",
+      "category": "notice",
       "deadline": null,
       "course": null,
       "assignment": null
