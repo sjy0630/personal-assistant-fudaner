@@ -292,3 +292,123 @@
   gap: 6px 16px;
   margin-bottom: 12px;
 }
+
+/* 手机分区（F1）：三步免文档扫码配对、网卡切换、在线设备标识与脱敏密钥行 */
+.mobileSteps {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text);
+}
+.mobileSteps li {
+  margin-bottom: 4px;
+}
+.qrCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 20px;
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.qrBox {
+  width: 176px;
+  height: 176px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fffefa;
+  flex-shrink: 0;
+}
+.qrBox svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.qrMeta {
+  flex: 1;
+  min-width: 0;
+}
+.pairCodeBox {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 14px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+.pairCodeLabel {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pairCodeValue {
+  font-size: 22px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+.compactLabel {
+  margin-bottom: 12px !important;
+}
+.pairUrlText {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.pairUrlText code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--nav-bg);
+  color: var(--text);
+}
+.sectionTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.sectionTitleRow h2 {
+  margin: 0;
+}
+.onlineBadge,
+.offlineBadge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.onlineBadge {
+  background: var(--ok);
+  color: var(--panel);
+}
+.offlineBadge {
+  background: var(--nav-bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.secretRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.secretRow input {
+  flex: 1;
+}
+.secretRow button {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+@media (max-width: 650px) {
+  .qrCard {
+    flex-direction: column;
+    align-items: center;
+  }
+}

@@ -113,8 +113,9 @@ export interface FudanerApi {
   companion: {
     status(): Promise<import('./types').CompanionStatus>;
     setEnabled(enabled: boolean): Promise<import('./types').CompanionStatus>;
-    createPairing(): Promise<import('./types').CompanionPairing>;
+    createPairing(baseUrl?: string): Promise<import('./types').CompanionPairing>;
     revokeDevice(id: string): Promise<import('./types').CompanionStatus>;
+    revokeAllDevices(): Promise<import('./types').CompanionStatus>;
     testPush(config?: import('./types').PushChannelConfig): Promise<void>;
   };
   dev: { setDemoPhase(phase: string): Promise<void>; tick(): Promise<void>; wipe(): Promise<void>; demoSubmitNext(): Promise<void>; demoNewMail(): Promise<void>; demoTriggerReminder(): Promise<void>; resetDemo(): Promise<void> };
@@ -133,6 +134,7 @@ export type FudanerEvent =
   | 'goals:changed'
   | 'library:changed'
   | 'platforms:changed'
+  | 'companion:changed'
   | 'navigate';           // payload: { page: string; id?: string }
 
 export type { ToolCallView };

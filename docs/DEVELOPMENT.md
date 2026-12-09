@@ -173,7 +173,8 @@
 - **正式主题：暖色宋体**（JOHN 设计）。`styles.css`（LK）是基础样式，`theme/warm-songti.css` 在它之后加载、覆盖配色变量。
 - **深浅色**：由 `theme.ts`（LK）在 `<html data-theme="light|dark">` 上切换，设置页顶部的「外观」可以选跟随系统、浅色、深色。暖色主题的深色配色写在 `:root[data-theme="dark"]` 下。
 - **新写的样式只用配色变量**（`--bg`、`--panel`、`--text`、`--muted`、`--border`、`--accent`、`--accent-soft`、`--accent-fill`、`--on-accent` 等），不要写死颜色；需要新变量时，在 `styles.css` 和 `warm-songti.css` 的浅色、深色两处都补上取值。
-- 导航图标统一用 `theme/NavIcon.tsx`。应用图标 `resources/icon.png` 目前还是蓝色占位，**请 LK 换成暖色版本**（1024×1024 PNG）。
+- 导航图标统一用 `theme/NavIcon.tsx`。应用图标 `resources/icon.png` 已换成「校园漫步」版标志（深青底上一本翻开的书和朝阳，1024×1024 PNG，窗口、托盘、安装包共用）；手机伴侣的主屏图标和标签页小图标是同一个标志，在 `src/main/companion/app-icons.ts`。
+- **插画只用四种油墨**：深墨青 `#1f424d`、橙红 `#ed602b`、灰绿 `#a0b89b`、米黄 `#fbe3b8`。换配色时由 `theme/palette.ts` 生成的 SVG 滤镜把这四种颜色整体替换，所以新插画里不要有纯白、纯黑或别的颜色。桌面端的插画放在 `src/renderer/src/assets/`，`<img>` 加上 `dawn-art` 类名就会跟着配色变色、在深色模式下压暗；空状态用 `components/EmptyState.tsx`。
 
 ## 4. 协作规则
 

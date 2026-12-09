@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardRef, SearchHit } from '../../../shared/types';
 import { api } from '../api';
+import { EmptyState } from '../components/EmptyState';
 
 const LABEL: Record<SearchHit['type'], string> = { message: '对话', feed: '动态', goal: '目标', task: '任务', resource: '资源', item: '作业/邮件', memory: '记忆' };
 const TO_REF: Partial<Record<SearchHit['type'], CardRef['type']>> = { feed: 'feed', goal: 'goal', task: 'task', resource: 'resource', item: 'item' };
@@ -100,7 +101,7 @@ export function SearchPage({ quote }: { quote: (r: CardRef) => void }) {
       {!query && <p className="muted small">试试「交换」或「Lab 5」。</p>}
       {query && !current && <p className="muted small" role="status">正在搜索…</p>}
       {current?.failed && <p className="empty" role="alert">搜索失败，请重新输入关键词。</p>}
-      {current && !current.failed && !hits.length && <div className="empty">没有找到相关结果。</div>}
+      {current && !current.failed && !hits.length && <EmptyState art="search">没有找到相关结果。换个关键词试试，比如课程名、作业名或老师的名字。</EmptyState>}
       {!!hits.length && <p className="muted small" role="status">找到 {hits.length} 条结果 · 回车打开第一条</p>}
       {[...groups].map(([type, list]) => (
         <section key={type}>

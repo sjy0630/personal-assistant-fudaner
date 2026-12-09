@@ -3,13 +3,19 @@ import type { ModelConfig, PlatformState, Profile, Settings } from '../../../sha
 import { api } from '../api';
 import { finishOnboarding, modelProblem, validateModel } from './onboarding-state';
 import { settingsErrorMessage } from './settings-state';
+import { BrandMark } from '../theme/DawnIcons';
+import modelArt from '../assets/art/onboarding-model.webp';
+import campusArt from '../assets/art/onboarding-campus.webp';
+import youArt from '../assets/art/onboarding-you.webp';
+import assistantArt from '../assets/art/onboarding-assistant.webp';
 import styles from './Onboarding.module.css';
 
+/** 每一步配一张小插画：台灯下的书、光华楼和钥匙、书桌上的学生证、从书页里探出头的朝阳 */
 const STEPS = [
-  { title: '连接模型', detail: '选择助理的思考方式' },
-  { title: '连接校园', detail: '真实账号，或先体验演示' },
-  { title: '认识你', detail: '从一个称呼开始' },
-  { title: '认识助理', detail: '名字和说话方式，由你决定' },
+  { title: '连接模型', detail: '选择助理的思考方式', art: modelArt },
+  { title: '连接校园', detail: '真实账号，或先体验演示', art: campusArt },
+  { title: '认识你', detail: '从一个称呼开始', art: youArt },
+  { title: '认识助理', detail: '名字和说话方式，由你决定', art: assistantArt },
 ];
 const CLOUD_DEFAULT: ModelConfig = { baseURL: 'https://api.deepseek.com', model: 'deepseek-chat', apiKey: '' };
 const LOCAL_DEFAULT: ModelConfig = { baseURL: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:3b', apiKey: '' };
@@ -116,13 +122,14 @@ export function OnboardingPage({ onComplete, onClose }: { onComplete: () => void
   return (
     <main className={styles.root}>
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>DAWN（旦知）</div>
+        <div className={styles.brand}><BrandMark className={styles.mark} /><b>旦知</b><i>Dawn</i></div>
         <p className={styles.tagline}>懂复旦，也慢慢懂你。</p>
         <nav aria-label="首次使用进度"><ol className={styles.steps}>{STEPS.map((s, index) => (
           <li key={s.title} aria-current={index === step ? 'step' : undefined} className={index === step ? styles.current : index < step ? styles.done : ''}>
             <span className={styles.number} aria-hidden="true">{index < step ? '✓' : index + 1}</span><div><strong>{s.title}</strong><span>{s.detail}</span></div>
           </li>
         ))}</ol></nav>
+        <img key={step} className={`${styles.art} dawn-art`} src={STEPS[step].art} alt="" />
         <p className={styles.footnote}>学生自制，非官方产品。<br />账号、模型与偏好，之后都可以在设置中调整。</p>
       </aside>
       <div className={styles.main}>

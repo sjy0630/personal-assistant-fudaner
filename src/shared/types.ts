@@ -3,6 +3,8 @@
  * 修改这里的类型时，请同步修改 src/main/db/schema.ts。
  */
 
+import type { PaletteSetting } from './palette';
+
 export type ItemSource = 'elearning' | 'mail' | 'icourse' | 'notice' | 'jwfw' | 'demo';
 export type ItemKind = 'assignment' | 'announcement' | 'email' | 'replay' | 'notice' | 'activity' | 'exam';
 
@@ -385,6 +387,8 @@ export interface Settings {
   companion?: { enabled: boolean; port?: number };
   /** 手机通知推送通道（企业微信/飞书/Server酱，只推「必须打扰」摘要，默认关闭） */
   push?: PushChannelConfig;
+  /** 界面配色：预设 id 加上用户改过的基础色，桌面端和手机伴侣共用，见 src/shared/palette.ts */
+  palette?: PaletteSetting;
 }
 
 export interface PushChannelConfig {
@@ -399,6 +403,7 @@ export interface CompanionDevice {
   name: string;
   createdAt: string;
   lastSeenAt: string;
+  online?: boolean;
 }
 
 export interface CompanionPairing {
@@ -455,7 +460,8 @@ export interface TodayOverview {
   courses: { name: string; time?: string; location?: string }[];
   /** 今天 08:00–22:00 之间不少于 1 小时的空闲时段（按课表计算） */
   freeSlots: { start: string; end: string }[];
-  deadlines: { itemId: string; title: string; course?: string; dueAt: string; done: boolean }[];
+  /** note：作业说明摘要（可能没有） */
+  deadlines: { itemId: string; title: string; course?: string; dueAt: string; done: boolean; note?: string }[];
   mailToReply: number;
   weekProgress: { done: number; total: number };
   /** 14 天内的考试（导入考试安排后才有） */

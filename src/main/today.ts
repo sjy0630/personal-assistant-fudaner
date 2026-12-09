@@ -11,7 +11,7 @@ export function buildToday(repo: Repo, now = new Date()): TodayOverview {
   const deadlines = repo
     .listItems({ kind: 'assignment', dueAfter: now.toISOString(), dueBefore: in7d, limit: 30 })
     // 完成 = 平台上已完成，或用户在本地把对应任务标记为完成（如组作业由组长提交）
-    .map((i) => ({ itemId: i.id, title: i.title, course: i.courseId ? repo.getCourse(i.courseId)?.name : undefined, dueAt: i.dueAt!, done: i.done || repo.taskForItem(i.id)?.status === 'done' }));
+    .map((i) => ({ itemId: i.id, title: i.title, course: i.courseId ? repo.getCourse(i.courseId)?.name : undefined, dueAt: i.dueAt!, done: i.done || repo.taskForItem(i.id)?.status === 'done', ...excerpt(i.body) }));
   const weekStart = new Date(now);
   weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
   weekStart.setHours(0, 0, 0, 0);
@@ -31,6 +31,13 @@ export function buildToday(repo: Repo, now = new Date()): TodayOverview {
     weekProgress: { done: weekTasks.filter((t) => t.status === 'done').length, total: weekTasks.length },
     ...(exams.length ? { exams } : {}),
   };
+}
+
+/** 作业说明的前几十个字，「今日」页和手机端的要紧卡片用 */
+function excerpt(body: string | undefined): { note?: string } {
+  const text = (body ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return {};
+  return { note: text.length > 90 ? `${text.slice(0, 88)}…` : text };
 }
 
 /**

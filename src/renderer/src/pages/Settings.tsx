@@ -8,10 +8,10 @@ import { PersonalSettings } from './settings/PersonalSettings';
 import { AssistantSettings } from './settings/AssistantSettings';
 import { MobileSettings } from './settings/MobileSettings';
 import { DeveloperSettings } from './settings/DeveloperSettings';
+import { AppearanceSettings } from './settings/AppearanceSettings';
 import styles from './settings/Settings.module.css';
-import { getThemePreference, setThemePreference, type ThemePreference } from '../theme';
 
-type Tab = 'model' | 'accounts' | 'activities' | 'external' | 'me' | 'assistant' | 'mobile' | 'decisions' | 'dev';
+type Tab = 'model' | 'accounts' | 'activities' | 'external' | 'me' | 'assistant' | 'appearance' | 'mobile' | 'decisions' | 'dev';
 const TABS: ReadonlyArray<readonly [Tab, string]> = [
   ['model', '模型'],
   ['accounts', '复旦账号'],
@@ -19,6 +19,7 @@ const TABS: ReadonlyArray<readonly [Tab, string]> = [
   ['external', '扩展服务'],
   ['me', '关于我'],
   ['assistant', '助理'],
+  ['appearance', '外观'],
   ['mobile', '手机'],
   ['decisions', '主动决策'],
   ['dev', '开发者'],
@@ -34,7 +35,6 @@ export function SettingsPage({
 }) {
   const [tab, setTab] = useState<Tab>('model');
   const [dirty, setDirty] = useState(false);
-  const [theme, setTheme] = useState(getThemePreference);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     onDraftChange?.(dirty);
@@ -52,22 +52,9 @@ export function SettingsPage({
   };
   const props = { onDirty: setDirty, onBusy: setBusy };
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} settings-page`}>
       <header className={styles.header}>
         <h1>设置</h1>
-        {/* 深浅色切换（来自 F2）：暖色宋体主题的浅色 / 深色两套配色 */}
-        <label className="theme-control">
-          外观
-          <select value={theme} onChange={(event) => {
-            const next = event.target.value as ThemePreference;
-            setThemePreference(next);
-            setTheme(next);
-          }}>
-            <option value="system">跟随系统</option>
-            <option value="light">浅色</option>
-            <option value="dark">深色</option>
-          </select>
-        </label>
         {onOpenOnboarding && (
           <button
             disabled={busy}
@@ -129,6 +116,7 @@ export function SettingsPage({
         {tab === 'external' && <ExternalSettings {...props} />}
         {tab === 'me' && <PersonalSettings {...props} />}
         {tab === 'assistant' && <AssistantSettings {...props} />}
+        {tab === 'appearance' && <AppearanceSettings />}
         {tab === 'mobile' && <MobileSettings {...props} />}
         {tab === 'dev' && <DeveloperSettings {...props} />}
         {tab === 'decisions' && <DecisionsTab />}
