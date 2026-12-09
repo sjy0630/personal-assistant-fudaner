@@ -4,6 +4,8 @@ import type { CardRef, TodayOverview } from '../../../shared/types';
 import type { Page } from '../App';
 import { api, fmtTime } from '../api';
 import { NavIcon } from '../theme/NavIcon';
+import { BrandMark } from '../theme/DawnIcons';
+import chatWelcomeArt from '../assets/art/chat-welcome.webp';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMarkdown } from './chat/ChatMarkdown';
 import { MessageView, ToolStepList } from './chat/MessageView';
@@ -24,10 +26,13 @@ interface ChatPageProps {
   workspace: ChatWorkspace;
   openReference: (ref: CardRef) => void;
   goto: (page: Page) => void;
+  /** 「今日」页带过来的话：变化时自动发送一次 */
+  autoSend?: number;
+  onAutoSent?: () => void;
 }
 
 /** 一条持续的对话流与独立的今天侧栏。 */
-export function ChatPage({ assistantName, location, returnToLatest, todayCollapsed, toggleToday, workspace, openReference, goto }: ChatPageProps) {
+export function ChatPage({ assistantName, location, returnToLatest, todayCollapsed, toggleToday, workspace, openReference, goto, autoSend, onAutoSent }: ChatPageProps) {
   const messagesRef = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const previousScrollTop = useRef(0);
@@ -127,6 +132,12 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
     try { await api.chat.cancel(run.id); }
     catch { setStopping(false); setSendError('暂时无法停止，请重试。'); }
   };
+  useEffect(() => {
+    if (!autoSend) return;
+    onAutoSent?.();
+    void send();
+    // 只在「今日」页递来新的一句话时触发；send 读的是这一帧的草稿
+  }, [autoSend]);
   const suggest = (text: string) => { workspace.setText((current) => current.trim() ? current : text); workspace.focusComposer(); };
   const isFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
   const onDrop = (event: DragEvent) => {
@@ -173,6 +184,7 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
             {history.olderError && <span className="chat-error" role="alert">无法加载更早的消息，请重试。</span>}
           </div>}
           {!location && !loading && !error && !messages.length && !run && <div className="chat-welcome">
+            <img className="chat-welcome-art dawn-art" src={chatWelcomeArt} alt="" />
             <h2>今天想聊些什么？</h2>
             <p className="muted">也可以引用课程内容，或添加一份文件。</p>
             <div>{STARTERS.map((text) => <button key={text} type="button" onClick={() => suggest(text)}>{text}</button>)}</div>
@@ -180,7 +192,7 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
           {messages.map((message) => <MessageView key={message.id} message={message} assistantName={assistantName} highlighted={location?.id === message.id} open={openReference} goto={goto} busy={busy} />)}
           {run && !location && !messages.some((message) => message.id === run.id) &&
             <article className="msg assistant streaming" data-run-id={run.id} aria-busy="true">
-              <div className="meta">{assistantName} · {fmtTime(run.startedAt)}</div>
+              <div className="meta"><BrandMark className="speaker-mark" />{assistantName} · {fmtTime(run.startedAt)}</div>
               {run.toolCalls.length > 0 && <ToolStepList tools={run.toolCalls} streaming />}
               {run.content && <div className="bubble"><ChatMarkdown text={run.content} /></div>}
               <span className="generation-status" role="status">{stopping ? '正在停止…' : run.toolCalls.some((tool) => tool.ok === undefined) ? '正在查询…' : run.content ? '正在生成…' : '正在等待模型回复…'}</span>
@@ -207,7 +219,7 @@ function TodayPanel({ today, goto, collapsed, open, suggest }: { today: TodayOve
       {today.courses.length > 0 && (
         <section>
           <h3>课程</h3>
-          {today.courses.map((c) => <div key={c.name} className="row">{c.time} {c.name} <span className="muted">{c.location}</span></div>)}
+          {today.courses.map((c, i) => <div key={`${c.name}-${i}`} className="row today-lesson"><time>{c.time?.split('–')[0]}</time> {c.name} <span className="muted">{c.location}</span></div>)}
         </section>
       )}
       {today.exams && today.exams.length > 0 && (
@@ -215,7 +227,7 @@ function TodayPanel({ today, goto, collapsed, open, suggest }: { today: TodayOve
           <h3>考试</h3>
           {today.exams.slice(0, 4).map((e) => {
             const days = Math.ceil((Date.parse(e.startsAt) - Date.now()) / 86_400_000);
-            return <button type="button" key={e.itemId} className="ghost row today-deadline" onClick={() => open({ type: 'item', id: e.itemId, title: e.course })}><span>{days <= 1 ? '🔴' : days <= 7 ? '🟡' : '⚪'}</span> {e.course} <span className="muted">{fmtTime(e.startsAt)}{e.location ? ` · ${e.location}` : ''}</span></button>;
+            return <button type="button" key={e.itemId} className="ghost row today-deadline" onClick={() => open({ type: 'item', id: e.itemId, title: e.course })}><span className="urgency" data-level={days <= 1 ? 'now' : days <= 7 ? 'soon' : 'later'} aria-label={days <= 1 ? '很近' : days <= 7 ? '一周内' : '稍后'} /> {e.course} <span className="muted">{fmtTime(e.startsAt)}{e.location ? ` · ${e.location}` : ''}</span></button>;
           })}
         </section>
       )}
@@ -224,7 +236,7 @@ function TodayPanel({ today, goto, collapsed, open, suggest }: { today: TodayOve
         {pending.length === 0 && <div className="muted">7 天内没有未交作业</div>}
         {pending.slice(0, 6).map((d) => {
           const hours = (Date.parse(d.dueAt) - Date.now()) / 3_600_000;
-          return <button type="button" key={d.itemId} className="ghost row today-deadline" onClick={() => open({ type: 'item', id: d.itemId, title: d.title })}><span>{hours < 24 ? '🔴' : hours < 72 ? '🟡' : '⚪'}</span> {d.title} <span className="muted">{fmtTime(d.dueAt)}</span></button>;
+          return <button type="button" key={d.itemId} className="ghost row today-deadline" onClick={() => open({ type: 'item', id: d.itemId, title: d.title })}><span className="urgency" data-level={hours < 24 ? 'now' : hours < 72 ? 'soon' : 'later'} aria-label={hours < 24 ? '24 小时内' : hours < 72 ? '3 天内' : '稍后'} /> {d.title} <span className="muted">{fmtTime(d.dueAt)}</span></button>;
         })}
       </section>
       <section>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardRef, FeedCard } from '../../../shared/types';
 import { api, fmtRelative } from '../api';
+import { LineIcon, Pictogram, type PictogramName } from '../theme/DawnIcons';
+import { EmptyState } from '../components/EmptyState';
 
 const FILTERS = [
   { key: '', label: '全部' },
@@ -12,7 +14,8 @@ const FILTERS = [
   { key: 'news', label: '资讯' },
   { key: 'suggest_ticket', label: '建议' },
 ];
-const TYPE_ICON: Record<string, string> = { assignment: '📝', announcement: '📢', course_mail: '📧', mail_action: '📮', opportunity: '🌏', campus_notice: '🏫', news: '📰', replay: '🎬', insight: '💡', suggest_ticket: '🤝' };
+const TYPE_ICON: Record<string, PictogramName> = { assignment: 'brief', announcement: 'brief', course_mail: 'mail', mail_action: 'mail', opportunity: 'goal', campus_notice: 'schedule', news: 'library', replay: 'library', insight: 'chat', suggest_ticket: 'chat' };
+const TYPE_LABEL: Record<string, string> = { assignment: '作业', announcement: '课程公告', course_mail: '课程邮件', mail_action: '待处理邮件', opportunity: '活动与机会', campus_notice: '学校通知', news: '资讯', replay: '课程回放', insight: '发现', suggest_ticket: '建议' };
 
 /** 动态（PRD §5.2）：助理推给你的卡片，每张都说明理由，可以引用到对话 */
 export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?: { id: string } | null }) {
@@ -76,11 +79,12 @@ export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?
   };
 
   return (
-    <div className="page">
+    <div className="page feed-page">
       <header className="page-header">
-        <h1>动态</h1>
-        <div className="filters">{FILTERS.map((f) => <button key={f.key} className={filter === f.key ? 'chip active' : 'chip'} onClick={() => setFilter(f.key)}>{f.label}</button>)}</div>
+        <div><h1>动态</h1><p className="page-lede">课程、邮箱、学校通知和讲座里值得你看一眼的事。</p></div>
+        <div className="page-dateline"><b>{cards.length}</b><span>条</span></div>
       </header>
+      <div className="filters page-tabs" aria-label="按类型筛选">{FILTERS.map((f) => <button key={f.key} type="button" className={filter === f.key ? 'chip active' : 'chip'} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>)}</div>
       <div className="feed-tools">
         <button type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? '正在整理…' : '整理一下动态'}</button>
         <label className="muted" title="开启后，旦旦每隔几小时按你的兴趣联网搜索资讯，只把检索词发给必应搜索">
@@ -89,14 +93,16 @@ export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?
         {refreshNote && <span className="muted" role="status">{refreshNote}</span>}
       </div>
       {actionError && <p role="alert" className="chat-error">{actionError}</p>}
-      {cards.length === 0 && <div className="empty">暂时没有新动态。旦旦会替你盯着 eLearning、邮箱、学校通知和讲座，白天每隔几小时还会按你的兴趣整理一批资讯；也可以点「整理一下动态」。</div>}
+      {cards.length === 0 && <EmptyState art="feed">暂时没有新动态。旦旦会替你盯着 eLearning、邮箱、学校通知和讲座，白天每隔几小时还会按你的兴趣整理一批资讯；也可以点「整理一下动态」。</EmptyState>}
       <div className="feed">
         {cards.map((c) => (
           <article key={c.id} className={focus?.id === c.id ? 'feed-card reference-highlight' : 'feed-card'} ref={focus?.id === c.id ? target : undefined} tabIndex={focus?.id === c.id ? -1 : undefined}>
-            <div className="feed-head"><span>{TYPE_ICON[c.type] ?? '•'} {c.title}</span><span className="muted">{fmtRelative(c.createdAt)}</span></div>
+            <span className="feed-pic" aria-hidden="true"><Pictogram name={TYPE_ICON[c.type] ?? 'brief'} /></span>
+            <div className="feed-head"><span className="feed-kicker">{TYPE_LABEL[c.type] ?? '动态'}</span><span className="muted">{fmtRelative(c.createdAt)}</span></div>
+            <h2 className="feed-title">{c.title}</h2>
             {c.body && <p>{c.body}</p>}
-            <div className="reason">💡 {c.reason}</div>
-            {c.done && <div className="done">✓ {c.done}</div>}
+            <div className="reason">{c.reason}</div>
+            {c.done && <div className="done"><LineIcon name="check" />{c.done}</div>}
             <div className="actions">
               <button onClick={() => quote({ type: 'feed', id: c.id, title: c.title })}>引用到对话</button>
               {c.actions.filter((a) => a.action !== 'quote' && a.action !== 'dismiss' && (!['accept_ticket', 'mark_done', 'add_to_plan'].includes(a.action) || c.status !== 'accepted')).map((a) => (

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { BrandMark } from '../../theme/DawnIcons';
 import type { CardRef, ChatMessage } from '../../../../shared/types';
 import type { Page } from '../../App';
 import { api, fmtTime } from '../../api';
@@ -33,7 +34,7 @@ export function MessageView({ message, assistantName, highlighted, open, goto, b
     void action(`undo:${ref.type}:${ref.id}`, () => api.chat.undoResult(message.id, ref.type, ref.id));
   };
   return <article className={`msg ${message.role}${highlighted ? ' msg--target' : ''}`} data-message-id={message.id} tabIndex={highlighted ? -1 : undefined} aria-label={highlighted ? '通知定位的消息' : undefined}>
-    <div className="meta">{message.role === 'user' ? '你' : assistantName} · {fmtTime(message.createdAt)}{message.proactive && <span className="tag">主动</span>}</div>
+    <div className="meta">{message.role === 'assistant' && <BrandMark className="speaker-mark" />}{message.role === 'user' ? '你' : assistantName} · {fmtTime(message.createdAt)}{message.proactive && <span className="tag">主动</span>}</div>
     {message.toolCalls.length > 0 && <ToolStepList tools={message.toolCalls} defaultCollapsed={deliverables.length > 0} />}
     {deliverables.map(({ card, toolIndex, key }) => (
       <TaskCard key={key} messageId={message.id} toolIndex={toolIndex} card={card} sourceRefs={sourceRefs} open={open} goto={goto} busy={busy} />

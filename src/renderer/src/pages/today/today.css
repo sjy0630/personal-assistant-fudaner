@@ -1,0 +1,136 @@
+/* 今日 · 校园晨报（决赛 UI「校园漫步」版）。颜色全部来自 --dawn-* 配色变量。 */
+.dawn-today { height: 100%; overflow-y: auto; overflow-x: hidden; background: var(--dawn-paper); color: var(--dawn-text); font-family: var(--dawn-sans); font-size: 15px; line-height: 1.55; }
+.dawn-today > :not(.dawn-clip-defs) { width: min(calc(100% - 96px), 1240px); margin-inline: auto; }
+.dawn-today .dawn-clip-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.dawn-today button { font: inherit; }
+
+/* 晨报头版 */
+.dawn-today .today-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: center; gap: 10px; padding: 22px 0 46px; }
+.dawn-today .today-hero::before { content: ""; position: absolute; z-index: -2; top: -2px; bottom: -4px; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--dawn-ground); clip-path: url(#dawn-groundshape); }
+.dawn-today .hero-copy { position: relative; z-index: 1; padding-left: 2.6vw; color: var(--dawn-on-ground); }
+.dawn-today .edition { display: flex; align-items: center; gap: 9px; }
+.dawn-today .edition i { width: 12px; height: 12px; background: var(--dawn-accent); border-radius: 50% 50% 45% 20%; }
+.dawn-today .edition span { font-weight: 750; font-size: 13px; letter-spacing: .11em; }
+.dawn-today .edition b { font: 600 10px/1.4 var(--dawn-mono); color: var(--dawn-on-ground-muted); letter-spacing: .13em; margin-left: 3px; }
+.dawn-today .today-hero h1 { font: 800 clamp(50px, 5.2vw, 84px)/1.19 var(--dawn-serif); letter-spacing: -.09em; margin: 9px 0 16px; color: var(--dawn-on-ground); }
+.dawn-today .hero-name { position: relative; display: inline-block; z-index: 0; }
+.dawn-today .hero-name svg { position: absolute; left: -3%; width: 110%; height: 10px; bottom: -2px; z-index: -1; transform: rotate(-2deg); }
+.dawn-today .hero-intro { font-size: 16px; line-height: 1.8; letter-spacing: .015em; color: var(--dawn-on-ground-muted); margin: 0 0 20px; max-width: 31em; }
+.dawn-today .edition-date { display: flex; align-items: center; gap: 10px; }
+.dawn-today .date-num { font: italic 30px/.94 var(--dawn-roman); letter-spacing: -2px; }
+.dawn-today .date-type { border-left: 1px solid var(--dawn-ground-line); padding-left: 12px; display: grid; gap: 1px; }
+.dawn-today .date-type b { font-size: 12px; font-weight: 650; }
+.dawn-today .date-type small { font-size: 11px; color: var(--dawn-on-ground-muted); letter-spacing: .055em; min-height: 1.2em; }
+
+.dawn-today .postcard { position: relative; margin: 0; transform: rotate(-2deg); width: 100%; align-self: center; }
+.dawn-today .postcard::before { content: ""; position: absolute; inset: -4% -1% 8% 2%; clip-path: url(#dawn-campusshape); background: var(--dawn-ground-deep); transform: rotate(4deg); }
+.dawn-today .campus-art { display: block; position: relative; z-index: 1; width: 100%; height: auto; aspect-ratio: 2.42; object-fit: cover; object-position: 54% 58%; clip-path: url(#dawn-campusshape); }
+.dawn-today .postcard figcaption { display: flex; align-items: center; gap: 10px; width: fit-content; margin: 2px 8% 0 auto; transform: rotate(2deg); color: var(--dawn-on-ground-muted); }
+.dawn-today .postcard figcaption span { font-size: 10px; letter-spacing: .13em; }
+.dawn-today .postcard figcaption i { order: 1; font: italic 13px/1.4 var(--dawn-roman); }
+.dawn-today .flight { position: absolute; right: 45%; bottom: 28px; width: 24%; height: 67px; z-index: -1; color: var(--dawn-leaf-mid); }
+
+.dawn-today .today-error { margin-top: 16px; color: var(--dawn-danger); display: flex; gap: 12px; align-items: center; }
+
+/* 今日要紧 + 今日课表 */
+.dawn-today .home-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 7.5%; padding: 31px 2.8% 0; }
+.dawn-today .lead-section, .dawn-today .schedule-section { display: flex; flex-direction: column; min-width: 0; }
+.dawn-today .rubric { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.dawn-today .rubric > div { display: flex; align-items: center; gap: 10px; }
+.dawn-today .rubric-swatch { width: 7px; height: 7px; border-radius: 50%; background: var(--dawn-accent); }
+.dawn-today .rubric-swatch.green { background: var(--dawn-leaf); }
+.dawn-today .rubric h2 { margin: 0; font: 750 19px/1.35 var(--dawn-serif); letter-spacing: -.04em; color: var(--dawn-text); }
+.dawn-today .rubric small { font-size: 11px; color: var(--dawn-muted); }
+
+.dawn-today .lead-main { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 6px; }
+.dawn-today .lead-kicker { display: flex; align-items: center; gap: 9px; color: var(--dawn-muted); font-size: 12px; }
+.dawn-today .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--dawn-accent-text); }
+.dawn-today .status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dawn-today .lead-main h3 { font: 750 clamp(28px, 2.8vw, 43px)/1.18 var(--dawn-serif); letter-spacing: -.05em; margin: 5px 0 0; color: var(--dawn-text); overflow-wrap: anywhere; }
+.dawn-today .deadline { display: grid; justify-items: end; text-align: right; flex-shrink: 0; transform: rotate(-4deg); }
+.dawn-today .deadline small { font-size: 11px; color: var(--dawn-accent-text); }
+.dawn-today .deadline strong { font: italic 44px/1 var(--dawn-roman); letter-spacing: -2px; color: var(--dawn-accent); }
+.dawn-today .letter-excerpt { display: flex; align-items: center; gap: 10px; margin: 18px 0 15px; }
+.dawn-today .letter-art { flex: none; display: grid; place-items: center; width: 37px; height: 37px; }
+.dawn-today .letter-art svg { width: 35px; height: 35px; }
+.dawn-today .letter-excerpt strong { font-size: 14px; font-weight: 700; color: var(--dawn-text); }
+.dawn-today .letter-excerpt p { margin: 1px 0 0; font-size: 13px; line-height: 1.55; color: var(--dawn-muted); }
+.dawn-today .excerpt-jump { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dawn-text); }
+.dawn-today .excerpt-jump:hover { background: var(--dawn-meadow); }
+.dawn-today .excerpt-jump svg { width: 17px; height: 17px; }
+.dawn-today .lead-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
+.dawn-today .letter-excerpt + .lead-actions { margin-top: 0; }
+.dawn-today .dawn-primary { display: inline-flex; align-items: center; gap: 8px; min-height: 39px; padding: 9px 18px; border: 0; border-radius: 30px; background: var(--dawn-primary); color: var(--dawn-on-primary); font-size: 13px; font-weight: 650; transition: background .15s, transform .15s; }
+.dawn-today .dawn-primary:hover { background: var(--dawn-primary-hover); }
+.dawn-today .dawn-primary:active { transform: translateY(1px); }
+.dawn-today .dawn-primary svg, .dawn-today .remind-btn svg, .dawn-today .remind-done svg { width: 16px; height: 16px; }
+.dawn-today .remind-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: transparent; color: var(--dawn-accent-text); font-size: 13px; font-weight: 650; }
+.dawn-today .remind-btn:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.dawn-today .remind-done { display: inline-flex; align-items: center; gap: 6px; color: var(--dawn-leaf-text); font-size: 13px; font-weight: 600; }
+.dawn-today .text-link { padding: 4px 0; border: 0; background: transparent; color: var(--dawn-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--dawn-rule-strong); }
+.dawn-today .text-link:hover { color: var(--dawn-text); text-decoration-color: currentColor; }
+.dawn-today .text-link.strong { color: var(--dawn-text); font-weight: 650; }
+.dawn-today .today-inline-error { color: var(--dawn-danger); font-size: 13px; margin: 8px 0 0; }
+.dawn-today .lead-card--calm { display: flex; align-items: center; gap: 22px; }
+.dawn-today .calm-art { flex: none; width: clamp(120px, 13vw, 176px); height: auto; margin: 4px 0 0 -6px; }
+.dawn-today .calm-copy { min-width: 0; }
+.dawn-today .lead-card--calm h3 { font: 750 28px/1.3 var(--dawn-serif); letter-spacing: -.04em; margin: 6px 0 6px; }
+.dawn-today .lead-card--calm p { margin: 0; color: var(--dawn-muted); min-height: 1.5em; }
+
+.dawn-today .lesson-card { display: flex; flex-direction: column; }
+.dawn-today .lessons { --stops: 1; list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--stops), minmax(0, 1fr)); gap: 12px; }
+.dawn-today .lesson { min-width: 0; padding-left: 2px; }
+.dawn-today .lesson:not(.first) { padding-top: 19px; }
+.dawn-today .lesson time { display: block; font: italic 32px/1.1 var(--dawn-roman); letter-spacing: -1px; color: var(--dawn-text); }
+.dawn-today .lesson h3 { margin: 2px 0 0; font: 700 17px/1.4 var(--dawn-sans); color: var(--dawn-text); overflow-wrap: anywhere; }
+.dawn-today .lesson p { margin: 0; font-size: 11px; color: var(--dawn-muted); }
+.dawn-today .trail { display: block; width: 100%; height: auto; margin: 10px 0 8px; overflow: visible; }
+.dawn-today .trail-base { fill: none; stroke: var(--dawn-leaf-soft); stroke-width: 6; stroke-linecap: round; }
+.dawn-today .trail-dash { fill: none; stroke: var(--dawn-surface); stroke-width: 1.4; stroke-dasharray: 4 5; }
+.dawn-today .trail-node { fill: var(--dawn-paper); stroke: var(--dawn-leaf); stroke-width: 2; }
+.dawn-today .trail-node.first { fill: var(--dawn-leaf); }
+.dawn-today .trail-arrow { fill: none; stroke: var(--dawn-leaf-mid); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dawn-today .free-time { display: flex; align-items: center; gap: 9px; margin: 0; padding-left: 3%; font-size: 13px; color: var(--dawn-leaf-text); }
+.dawn-today .free-time b { font: 600 14px var(--dawn-mono); }
+.dawn-today .free-time svg { width: 16px; height: 16px; flex: none; }
+.dawn-today .free-more { margin-left: auto; color: var(--dawn-muted); font-size: 12px; }
+
+/* 本周概况 */
+.dawn-today .week-strip { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 44px; margin-top: 28px; padding: 14px 2.8% 0; border-top: 1px dashed var(--dawn-rule-strong); }
+.dawn-today .week-strip li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.dawn-today .week-label { color: var(--dawn-muted); font-size: 12px; letter-spacing: .04em; }
+.dawn-today .week-value b { font: italic 22px/1 var(--dawn-roman); margin-right: 2px; color: var(--dawn-text); }
+.dawn-today .week-meta { color: var(--dawn-accent-text); font-size: 12px; font-weight: 600; }
+.dawn-today .week-bar { width: 90px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--dawn-leaf-pale); }
+.dawn-today .week-bar i { display: block; height: 100%; background: var(--dawn-leaf); }
+
+/* 和旦旦聊聊 */
+.dawn-today .compose-section { display: flex; align-items: center; gap: 32px; margin-top: 22px; padding: 16px 2.8% 0; border-top: 1px solid var(--dawn-rule); }
+.dawn-today .compose-text { display: flex; align-items: center; gap: 10px; flex: none; }
+.dawn-today .compose-brand svg { display: block; width: 40px; height: 40px; }
+.dawn-today .compose-text strong { font: 750 18px/1.5 var(--dawn-serif); color: var(--dawn-text); }
+.dawn-today .home-form { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 7px 6px 18px; border-radius: 30px; background: var(--dawn-meadow); }
+.dawn-today .home-form:focus-within { outline: 2px solid var(--dawn-leaf); outline-offset: 2px; }
+.dawn-today .home-form input { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--dawn-on-meadow); font-size: 14px; }
+.dawn-today .home-form input:focus-visible { outline: none; }
+.dawn-today .home-form input::placeholder { color: var(--dawn-muted); }
+.dawn-today .home-form button { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--dawn-accent-text); color: var(--dawn-on-accent); }
+.dawn-today .home-form button svg { width: 16px; height: 16px; }
+.dawn-today .home-foot { display: flex; align-items: center; justify-content: space-between; margin-block: 12px 18px; padding: 0 2.8%; color: var(--dawn-muted); font-size: 11px; letter-spacing: .04em; }
+.dawn-today .home-foot i { display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: var(--dawn-leaf); vertical-align: middle; }
+
+@media (min-width: 1550px) {
+  .dawn-today .today-hero { padding: 30px 0 52px; }
+  .dawn-today .home-grid { padding-top: 38px; }
+}
+@media (max-width: 1100px) {
+  .dawn-today > :not(.dawn-clip-defs) { width: calc(100% - 56px); }
+  .dawn-today .today-hero { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
+  .dawn-today .home-grid { gap: 5%; padding-inline: 1%; }
+  .dawn-today .lead-main { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .dawn-today .deadline { justify-items: start; text-align: left; transform: rotate(-2deg); }
+  .dawn-today .compose-section { gap: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dawn-today * { transition: none !important; }
+}

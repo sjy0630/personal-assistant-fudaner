@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { EvalRecord } from '../../../shared/types';
 import { api, fmtTime } from '../api';
+import { EmptyState } from '../components/EmptyState';
 
 const ROUTES: Record<EvalRecord['decision'], { icon: string; label: string }> = {
   chat_notify: { icon: '🔔', label: '对话 + 通知' }, chat: { icon: '💬', label: '放进对话' },
@@ -73,7 +74,7 @@ export function DecisionsTab() {
       <section className="decision-routes" aria-label="今日决策去向">{Object.entries(ROUTES).map(([key, info]) => <div className="decision-route" key={key}><span aria-hidden="true">{info.icon}</span><span>{info.label}</span><strong>{today.filter((e) => e.decision === key).length}</strong></div>)}</section>
       <div className="decision-toolbar"><div className="filters">{(['today', 'recent'] as const).map((p) => <button key={p} className={`chip ${period === p ? 'active' : ''}`} aria-pressed={period === p} onClick={() => setPeriod(p)}>{p === 'today' ? '今天' : '最近记录'}</button>)}</div><label>决策去向 <select value={route} onChange={(e) => setRoute(e.target.value as typeof route)}><option value="">全部</option>{Object.entries(ROUTES).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}</select></label></div>
       <p className="muted small">展示 {records.length} 条决策 · 统计基于最近 200 条记录；事件可能合并研判，事件数与决策数不一定相同。</p>
-      {!records.length && <div className="empty">暂无符合条件的决策。可切换筛选，或触发演示事件后刷新记录。</div>}
+      {!records.length && <EmptyState art="search">暂无符合条件的决策。可切换筛选，或触发演示事件后刷新记录。</EmptyState>}
       {records.map((e) => <DecisionEntry key={e.id} record={e} />)}
     </>}
   </div>;

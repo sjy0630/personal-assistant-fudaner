@@ -8,7 +8,18 @@ import { parseJsonLoose } from '../ai/llm';
 import { localDate } from '../engine/calendar';
 import { buildToday } from '../today';
 import { renderMobileCompanionHtml } from './mobile-html';
+import { CAMPUS_ART_WEBP_BASE64, CAMPUS_DUSK_WEBP_BASE64, EMPTY_DEADLINE_WEBP_BASE64 } from './campus-art';
+import { APPLE_TOUCH_ICON_PNG_BASE64, FAVICON_PNG_BASE64 } from './app-icons';
 import { renderQrSvg } from './qr';
+
+/** 手机页面用到的图片：内嵌在代码里（见 campus-art.ts、app-icons.ts），第一次请求时解码。不需要登录。 */
+const STATIC_ASSETS = new Map<string, { type: string; base64: string; body?: Buffer }>([
+  ['/assets/campus.webp', { type: 'image/webp', base64: CAMPUS_ART_WEBP_BASE64 }],
+  ['/assets/campus-dusk.webp', { type: 'image/webp', base64: CAMPUS_DUSK_WEBP_BASE64 }],
+  ['/assets/empty-deadline.webp', { type: 'image/webp', base64: EMPTY_DEADLINE_WEBP_BASE64 }],
+  ['/assets/apple-touch-icon.png', { type: 'image/png', base64: APPLE_TOUCH_ICON_PNG_BASE64 }],
+  ['/assets/icon-64.png', { type: 'image/png', base64: FAVICON_PNG_BASE64 }],
+]);
 
 const DEVICES_KV = 'companion_devices';
 const PAIR_TTL_MS = 5 * 60_000;
@@ -360,7 +371,15 @@ export class CompanionServer {
 
       if (method === 'GET' && (path === '/' || path === '/m' || path === '/mobile.html')) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(renderMobileCompanionHtml());
+        // 配色和桌面端「设置 → 外观」保持一致
+        res.end(renderMobileCompanionHtml({ palette: this.deps.ctx.repo.getSettings().palette }));
+        return;
+      }
+      const asset = method === 'GET' ? STATIC_ASSETS.get(path) : undefined;
+      if (asset) {
+        asset.body ??= Buffer.from(asset.base64, 'base64');
+        res.writeHead(200, { 'Content-Type': asset.type, 'Content-Length': asset.body.length, 'Cache-Control': 'public, max-age=86400' });
+        res.end(asset.body);
         return;
       }
       if (method === 'GET' && path === '/api/health') {
@@ -416,7 +435,8 @@ export class CompanionServer {
 
       if (method === 'GET' && path === '/api/today') {
         const today = buildToday(repo, new Date());
-        this.json(res, 200, { ...today, assistantName: repo.getProfile().assistantName });
+        const profile = repo.getProfile();
+        this.json(res, 200, { ...today, assistantName: profile.assistantName, nickname: profile.nickname });
         return;
       }
 

@@ -9,28 +9,30 @@ import { GoalsPage } from './pages/Goals';
 import { LibraryPage } from './pages/Library';
 import { SearchPage } from './pages/Search';
 import { SettingsPage } from './pages/Settings';
+import { TodayPage } from './pages/Today';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OnboardingPage } from './pages/Onboarding';
-import { NavIcon } from './theme/NavIcon';
+import { Avatar, BrandMark, LineIcon } from './theme/DawnIcons';
 import { useSidebarLayout } from './theme/useSidebarLayout';
 
-export type Page = 'chat' | 'feed' | 'goals' | 'library' | 'search' | 'settings';
+export type Page = 'today' | 'chat' | 'feed' | 'goals' | 'library' | 'search' | 'settings';
+const PAGES: readonly Page[] = ['today', 'chat', 'feed', 'goals', 'library', 'search', 'settings'];
 
 const NAV: { page: Page; label: string }[] = [
+  { page: 'today', label: '今日' },
   { page: 'chat', label: '对话' },
   { page: 'feed', label: '动态' },
   { page: 'goals', label: '目标' },
-  { page: 'library', label: '资源' },
-  { page: 'search', label: '搜索' },
+  { page: 'library', label: '资源库' },
 ];
 
 /**
- * 信息架构（PRD §5.0）：一个主对话 + 四个副页面。
- * 任何页面都可以调用 quote() 把对象「引用到对话」。
+ * 信息架构（PRD §5.0）：今日（校园晨报）+ 一个主对话 + 副页面，顶栏导航（决赛 UI「校园漫步」版）。
+ * 任何页面都可以调用 quote() 把对象「引用到对话」；「今日」里的输入框用 startChat() 直接开聊。
  */
 export function App() {
   const { layout, toggle } = useSidebarLayout();
-  const [page, setPage] = useState<Page>('chat');
+  const [page, setPage] = useState<Page>('today');
   const workspace = useChatWorkspace();
   const resetWorkspace = workspace.reset;
   const [pageFocus, setPageFocus] = useState<{ page: 'goals' | 'library' | 'feed'; id: string } | null>(null);
@@ -43,6 +45,9 @@ export function App() {
   const [onboarding, setOnboarding] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [assistantName, setAssistantName] = useState('旦旦');
+  const [nickname, setNickname] = useState('');
+  // 「今日」页输入框里的话：切到对话页后由对话页自己发送（沿用它的发送状态和报错）
+  const [chatAutoSend, setChatAutoSend] = useState(0);
   const [demoMode, setDemoMode] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [settingsBusy, setSettingsBusy] = useState(false);
@@ -63,6 +68,7 @@ export function App() {
       setOnboarding(!settings.onboardingCompleted);
       setDemoMode(!!settings.demoMode);
       setAssistantName(profile.assistantName);
+      setNickname(profile.nickname ?? '');
       setReady(true);
     } catch { setBootError(true); }
   };
@@ -72,9 +78,14 @@ export function App() {
     if (ready && !onboarding && page !== 'settings') {
       void api.settings.get().then((s) => setDemoMode(!!s.demoMode)).catch(() => undefined);
     }
-    if (ready && !onboarding && page === 'chat') void api.profile.get().then((p) => setAssistantName(p.assistantName)).catch(() => undefined);
+    if (ready && !onboarding && (page === 'chat' || page === 'today')) void api.profile.get().then((p) => { setAssistantName(p.assistantName); setNickname(p.nickname ?? ''); }).catch(() => undefined);
   }, [ready, onboarding, page]);
 
+  const startChat = (text: string) => {
+    if (!navigate('chat')) return;
+    workspace.setText(text);
+    setChatAutoSend((n) => n + 1);
+  };
   const quote = (ref: CardRef) => {
     if (!navigate('chat')) return;
     workspace.addRef(ref);
@@ -101,7 +112,7 @@ export function App() {
     const offNav = api.on('navigate', (payload) => {
       if (!payload || typeof payload !== 'object') return;
       const { page: next, id } = payload as { page?: unknown; id?: unknown };
-      if (typeof next !== 'string' || !['chat', 'feed', 'goals', 'library', 'search', 'settings'].includes(next)) return;
+      if (typeof next !== 'string' || !PAGES.includes(next as Page)) return;
       if (navigate(next as Page) && next === 'chat' && typeof id === 'string' && id.trim()) setChatLocation({ id });
     });
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); navigate('search'); } };
@@ -110,45 +121,40 @@ export function App() {
   }, [navigate]);
 
   if (!ready) return <main className="page"><h1>DAWN（旦知）</h1>{bootError ? <><p role="alert">无法读取本机配置，请重试。</p><button onClick={() => void load()}>重试</button></> : <p role="status">正在准备你的助理…</p>}</main>;
-  if (onboarding) return <OnboardingPage onComplete={() => { setCompleted(true); setOnboarding(false); setPage('chat'); }} onClose={completed ? () => { setOnboarding(false); setPage('settings'); } : undefined} />;
+  if (onboarding) return <OnboardingPage onComplete={() => { setCompleted(true); setOnboarding(false); setPage('today'); }} onClose={completed ? () => { setOnboarding(false); setPage('settings'); } : undefined} />;
 
   return (
     <div className="app">
-      <nav className={`nav${layout.leftCollapsed ? ' nav--collapsed' : ''}`} aria-label="主导航">
-        <div className="nav-header">
-          <div className="nav-brand">DAWN（旦知）</div>
-          <button className="sidebar-toggle" type="button" onClick={() => toggle('leftCollapsed')} aria-label={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} title={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} aria-expanded={!layout.leftCollapsed} aria-controls="navigation-items">
-            <NavIcon name={layout.leftCollapsed ? 'expand-left' : 'collapse-left'} />
+      <header className="masthead">
+        <div className="masthead-inner">
+          <button type="button" className="logo" onClick={() => navigate('today')} aria-label="旦知 DAWN，回到今日">
+            <BrandMark /><b>旦知</b><i>Dawn</i>
           </button>
+          <nav className="desktop-nav" aria-label="主导航">
+            {NAV.map((n) => (
+              <button key={n.page} type="button" onClick={() => navigate(n.page)} aria-current={page === n.page ? 'page' : undefined}>{n.label}</button>
+            ))}
+          </nav>
+          <div className="mast-tools">
+            {demoMode && (
+              <button type="button" className="demo-mode-badge" onClick={() => navigate('settings')} title="当前使用虚构演示数据，点击到「设置 → 开发者」切换或重置">
+                演示模式
+              </button>
+            )}
+            <button type="button" className="search-trigger" onClick={() => navigate('search')} aria-current={page === 'search' ? 'page' : undefined} aria-label="搜索（Ctrl K）">
+              <LineIcon name="search" /><span className="search-word">搜索</span><kbd>Ctrl K</kbd>
+            </button>
+            <span className="mast-divider" aria-hidden="true" />
+            <button type="button" className="profile-trigger" onClick={() => navigate('settings')} aria-current={page === 'settings' ? 'page' : undefined} aria-label="设置" title="设置">
+              <span className="profile-art"><Avatar /></span><span className="profile-name">{nickname.trim() || '设置'}</span><LineIcon name="settings" />
+            </button>
+          </div>
         </div>
-        <p className="nav-caption">懂复旦，也慢慢懂你。</p>
-        <div className="nav-menu" id="navigation-items">
-        {NAV.map((n) => (
-          <button key={n.page} className={page === n.page ? 'nav-item active' : 'nav-item'} onClick={() => navigate(n.page)} title={n.label} aria-label={n.label} aria-current={page === n.page ? 'page' : undefined}>
-            <span className="nav-icon"><NavIcon name={n.page} /></span>
-            <span className="nav-label">{n.label}</span>
-          </button>
-        ))}
-        </div>
-        <div className="nav-spacer" />
-        {demoMode && (
-          <button
-            type="button"
-            className="demo-mode-badge"
-            onClick={() => navigate('settings')}
-            title="当前使用虚构演示数据，点击到「设置 → 开发者」切换或重置"
-          >
-            演示模式 · 虚构数据
-          </button>
-        )}
-        <button className={page === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => navigate('settings')} title="设置" aria-label="设置" aria-current={page === 'settings' ? 'page' : undefined}>
-          <span className="nav-icon"><NavIcon name="settings" /></span>
-          <span className="nav-label">设置</span>
-        </button>
-      </nav>
+      </header>
       <main className="main">
         <ErrorBoundary scope="page" resetKey={page}>
-        {page === 'chat' && <ChatPage assistantName={assistantName} location={chatLocation} returnToLatest={() => setChatLocation(null)} todayCollapsed={layout.rightCollapsed} toggleToday={() => toggle('rightCollapsed')} workspace={workspace} openReference={(ref) => void openReference(ref)} goto={navigate} />}
+        {page === 'today' && <TodayPage assistantName={assistantName} nickname={nickname} demoMode={demoMode} open={(ref) => void openReference(ref)} goto={navigate} startChat={startChat} />}
+        {page === 'chat' && <ChatPage assistantName={assistantName} location={chatLocation} returnToLatest={() => setChatLocation(null)} todayCollapsed={layout.rightCollapsed} toggleToday={() => toggle('rightCollapsed')} workspace={workspace} openReference={(ref) => void openReference(ref)} goto={navigate} autoSend={chatAutoSend} onAutoSent={() => setChatAutoSend(0)} />}
         {page === 'feed' && <FeedPage quote={quote} focus={pageFocus?.page === 'feed' ? pageFocus : null} />}
         {page === 'goals' && <GoalsPage quote={quote} focus={pageFocus?.page === 'goals' ? pageFocus : null} />}
         {page === 'library' && <LibraryPage quote={quote} focus={pageFocus?.page === 'library' ? pageFocus : null} />}

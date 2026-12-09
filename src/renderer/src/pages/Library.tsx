@@ -6,6 +6,8 @@ import { ResourceImagePreview } from '../components/ResourceImagePreview';
 import { DocumentPreview } from '../components/DocumentPreview';
 import { SpreadsheetView } from '../components/SpreadsheetView';
 import { ATTACHMENT_ACCEPT, ATTACHMENT_FORMATS_LABEL } from '../../../shared/attachment-formats';
+import { LineIcon } from '../theme/DawnIcons';
+import { EmptyState } from '../components/EmptyState';
 
 const KIND: Record<Resource['kind'], string> = { assistant_output: '旦旦做的', upload: '我上传的', replay_note: '回放笔记', courseware: '课件' };
 export function LibraryPage({ quote, focus }: { quote: (r: CardRef) => void; focus?: { id: string } | null }) {
@@ -136,8 +138,8 @@ export function LibraryPage({ quote, focus }: { quote: (r: CardRef) => void; foc
     <div className="library-grid">
       <div className="resource-list" aria-label="资源列表">
         {loading && <div className="empty" role="status">正在加载资源…</div>}
-        {!loading && !visible.length && <div className="empty">{course ? '这个课程筛选下还没有资源。' : '还没有资源。上传课件，或让旦旦帮你做一份复习提纲。'}</div>}
-        {visible.map((r) => <button key={r.id} className={`resource resource-button ${open?.id === r.id ? 'active' : ''}`} aria-pressed={open?.id === r.id} onClick={() => { setOpenId(r.id); setSource(false); }}><span>📄 {r.title}</span><span className="muted small">{KIND[r.kind]} · {fmtRelative(r.createdAt)}</span>{r.courseId && <span className="muted small">{courseNames[r.courseId] || `课程 ${r.courseId}`}</span>}</button>)}
+        {!loading && !visible.length && <div className="empty">{course ? '这个课程筛选下还没有资源。' : '还没有资源。'}</div>}
+        {visible.map((r) => <button key={r.id} className={`resource resource-button ${open?.id === r.id ? 'active' : ''}`} aria-pressed={open?.id === r.id} onClick={() => { setOpenId(r.id); setSource(false); }}><span className="resource-name"><LineIcon name="file" />{r.title}</span><span className="muted small">{KIND[r.kind]} · {fmtRelative(r.createdAt)}</span>{r.courseId && <span className="muted small">{courseNames[r.courseId] || `课程 ${r.courseId}`}</span>}</button>)}
       </div>
       <div className={focus && focus.id === open?.id ? 'resource-view reference-highlight' : 'resource-view'} ref={view} tabIndex={-1}>
         {focusError && <p role="alert">暂时无法读取这份资源。</p>}
@@ -158,7 +160,9 @@ export function LibraryPage({ quote, focus }: { quote: (r: CardRef) => void; foc
           </div>
           {isDocument && !(hasOriginalPreview && original) && <p className="muted small">按提取结构展示，复杂分栏、合并单元格、公式和图片可能无法完整还原。</p>}
           {hasOriginalPreview && original ? isSpreadsheet ? <SpreadsheetView key={open.id} id={open.id} /> : <DocumentPreview key={open.id} id={open.id} title={open.title} mime={open.mime} /> : isImage ? <ResourceImagePreview id={open.id} title={open.title} /> : !open.text.trim() ? <div className="empty">文件已保存，但没有提取到文字。如果是扫描版 PDF，请先识别文字后再上传。</div> : canPreview && !source ? <MarkdownPreview text={open.text} /> : <pre className="doc">{open.text}</pre>}
-        </> : <div className="empty">选择左侧的资源查看内容</div>}
+        </> : !loading && !visible.length
+          ? <EmptyState art="library">{course ? '这个课程筛选下还没有资源，换个课程看看，或者上传一份。' : '还没有资源。上传课件，或让旦旦帮你做一份复习提纲。'}</EmptyState>
+          : <div className="empty">选择左侧的资源查看内容</div>}
       </div>
     </div>
     <dialog ref={deleteDialog} className="feedback-dialog" aria-labelledby="resource-delete-title"

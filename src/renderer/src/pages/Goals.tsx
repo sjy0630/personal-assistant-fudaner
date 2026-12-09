@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardRef, Goal, Task } from '../../../shared/types';
 import { api, fmtTime } from '../api';
+import { Pictogram, type PictogramName } from '../theme/DawnIcons';
 
-const LEVELS: { level: Goal['level']; title: string }[] = [
-  { level: 'long_term', title: '🌟 长期目标' },
-  { level: 'course', title: '📘 本学期课程' },
-  { level: 'week', title: '📅 本周' },
+const LEVELS: { level: Goal['level']; title: string; icon: PictogramName }[] = [
+  { level: 'long_term', title: '长期目标', icon: 'goal' },
+  { level: 'course', title: '本学期课程', icon: 'brief' },
+  { level: 'week', title: '本周', icon: 'schedule' },
 ];
 const SOURCE: Record<Task['source'], string> = { elearning: 'eLearning', assistant: '助理拆解', user: '自己创建' };
 function dateKey(date: Date): string {
@@ -77,8 +78,8 @@ export function GoalsPage({ quote, focus }: { quote: (r: CardRef) => void; focus
   return <div className="page goals-page">
     <header className="page-header"><h1>目标</h1><span className="muted">在对话里说「帮我规划……」，旦旦会创建目标并拆解成任务</span></header>
     {error && <div className="goal-error" role="alert"><span>{error}</span><button onClick={() => void load()}>重试加载</button></div>}
-    {loading ? <div className="empty" role="status">正在加载目标和任务…</div> : LEVELS.map(({ level, title }) => <section key={level} className="goal-section">
-      <h2>{title}</h2>
+    {loading ? <div className="empty" role="status">正在加载目标和任务…</div> : LEVELS.map(({ level, title, icon }) => <section key={level} className="goal-section">
+      <h2><Pictogram name={icon} className="section-pic" />{title}</h2>
       {level === 'week' ? <>
         <p className="muted small">本周一至周日 · {weekTasks.length} 项有截止时间的任务，已完成 {weekTasks.filter((t) => t.status === 'done').length} 项</p>
         {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, tasks]) => {

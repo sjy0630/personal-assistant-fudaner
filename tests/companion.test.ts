@@ -148,6 +148,28 @@ describe('局域网手机伴侣与演示推进', () => {
     expect(revoked.status).toBe(401);
   });
 
+  it('手机页面的插画和图标不用配对也能取到，内容是真的图片', async () => {
+    const { base } = await setupCompanion();
+    const html = await (await fetch(`${base}/`)).text();
+    expect(html).toContain('<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />');
+    const isImage = (type: string, b: Buffer) => type === 'image/webp'
+      ? b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP'
+      : b.subarray(1, 4).toString() === 'PNG';
+    const assets = [
+      ['/assets/campus.webp', 'image/webp'], ['/assets/campus-dusk.webp', 'image/webp'], ['/assets/empty-deadline.webp', 'image/webp'],
+      ['/assets/apple-touch-icon.png', 'image/png'], ['/assets/icon-64.png', 'image/png'],
+    ] as const;
+    for (const [path, type] of assets) {
+      const res = await fetch(base + path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('content-type'), path).toBe(type);
+      expect(isImage(type, Buffer.from(await res.arrayBuffer())), path).toBe(true);
+    }
+    // 资源表用 Map 查，原型上的名字不会被当成图片
+    const odd = await fetch(`${base}/assets/constructor`);
+    expect(odd.headers.get('content-type') ?? '').not.toMatch(/^image\//);
+  });
+
   it('演示「到提醒时间」触发带快捷按钮的主动提醒，手机点「已交」完成闭环；演示资源库非空', async () => {
     const { ctx, server, base } = await setupCompanion();
     expect(ctx.repo.listResources().length).toBeGreaterThanOrEqual(3);

@@ -18,6 +18,7 @@ import { isLocalUrl, OpenAiCompatClient, OpenAiEmbedder } from './ai/llm';
 import { inShanghai, shanghaiTime } from './ai/query-context';
 import { resolveChatReference, safeExternalUrl } from './chat/references';
 import { DocumentPreview } from './library/document-preview';
+import { sanitizePalette } from '../shared/palette';
 
 /**
  * 把 FudanerApi（src/shared/ipc.ts）逐个映射到主进程实现。
@@ -392,8 +393,10 @@ export function registerIpc(ctx: AppContext, opts: {
         throw new Error('切换推送通道后，请重新填写对应的 Webhook 地址或 SendKey。');
       }
     }
+    if ('palette' in patch) patch.palette = sanitizePalette(patch.palette);
     repo.setSettings(patch);
-    opts.restartScheduler();
+    // 只改界面配色时不必重启定时任务
+    if (Object.keys(patch).some((key) => key !== 'palette')) opts.restartScheduler();
     if (finishingOnboarding) setTimeout(() => ctx.introduceNoticeSources(), 1500);
   });
   handle<[string], void>('settings.setMailPassword', async (p) => { opts.secrets.setMailPassword(p); void ctx.restartWatchers().catch(() => undefined); });
