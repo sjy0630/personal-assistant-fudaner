@@ -27,7 +27,7 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
-    build: { rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') } },
+    build: { rollupOptions: { input: { desktop: resolve(__dirname, 'src/renderer/index.html'), mobile: resolve(__dirname, 'src/renderer/mobile.html') } } },
     plugins: [react(), {
       name: 'preview-script-policy',
       transformIndexHtml(html) {

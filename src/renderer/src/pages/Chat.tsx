@@ -1,3 +1,4 @@
+import { TodayCard } from '../components/TodayCard';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import type { CardRef, TodayOverview } from '../../../shared/types';
@@ -148,6 +149,7 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
           <NavIcon name={todayCollapsed ? 'expand-right' : 'collapse-right'} />
         </button>
       </header>
+      {today && !location && <TodayCard today={today} openDeadline={openReference} />}
       {dragging && <div className="chat-drop-hint" role="status">松开鼠标，导入并引用附件</div>}
       {location && <div className="notification-location">
         <span role="status">{loading ? '正在定位通知消息…' : error ? '暂时无法读取通知消息，请重试。' : messages.some((m) => m.id === location.id) ? '已定位到通知消息' : '这条通知对应的消息已不存在，可能已被清理。'}</span>
@@ -201,8 +203,8 @@ export function ChatPage({ assistantName, location, returnToLatest, todayCollaps
 function TodayPanel({ today, goto, collapsed, open, suggest }: { today: TodayOverview; goto: (p: Page) => void; collapsed: boolean; open: (ref: CardRef) => void; suggest: (text: string) => void }) {
   const pending = today.deadlines.filter((d) => !d.done);
   return (
-    <aside className="today" id="today-sidebar" aria-label="今天概况" hidden={collapsed}>
-      <h2>今天</h2>
+    <aside className="today" id="today-sidebar" aria-label="日程与进度" hidden={collapsed}>
+      <h2>日程与进度</h2>
       <div className="muted">{today.date}{today.weekNo ? ` · 第 ${today.weekNo} 周` : ''} · {PHASE[today.phase]}</div>
       {today.courses.length > 0 && (
         <section>

@@ -1,5 +1,5 @@
 appId: cn.fudaner.app
-productName: Fudaner
+productName: DAWN（旦知）
 directories:
   output: release
   buildResources: resources
@@ -17,7 +17,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  shortcutName: Fudaner
+  shortcutName: DAWN（旦知）
 mac:
   target: dmg
   icon: resources/icon.png

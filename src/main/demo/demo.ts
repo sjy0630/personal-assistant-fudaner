@@ -171,6 +171,21 @@ export function applyDemoCourseExtras(repo: Repo, now: Date): void {
   }
 }
 
+function seedDemoChecklist(repo: Repo): void {
+  if (!repo.getKv('demo_resource_seeded', false)) {
+    const title = 'Lab 5 实验报告 · 提交清单（演示）';
+    if (!repo.listResources().some((resource) => resource.title === title)) {
+      repo.addResource({
+        kind: 'assistant_output',
+        mime: 'text/markdown',
+        title,
+        text: '## 提交前检查\n\n- [ ] 补齐实验环境和复现步骤\n- [ ] 截图记录测试通过结果\n- [ ] 将报告导出 PDF，在 eLearning 上传后确认提交状态',
+      });
+    }
+    repo.setKv('demo_resource_seeded', true);
+  }
+}
+
 /** 演示用的画像和记忆（PRD 演示脚本中的「周二晚上有社团」「想申请交换」） */
 export function seedDemoProfile(repo: Repo): void {
   if (repo.getKv('demo_seeded', false)) return;
@@ -188,7 +203,10 @@ export function seedDemoProfile(repo: Repo): void {
 
 /** 演示模式下的初始资源库内容（避免演示时资源库空白），幂等执行。 */
 export function seedDemoResources(repo: Repo): void {
-  if (repo.getKv('demo_resources_seeded', false) || repo.listResources().length > 0) return;
+  if (repo.getKv('demo_resources_seeded', false) || repo.listResources().length > 0) {
+    seedDemoChecklist(repo);
+    return;
+  }
   const byCode = (code: string) => repo.listCourses().find((c) => c.code === code)?.id;
   repo.addResource({
     title: '数据结构 第5讲：双向链表与栈 讲义',
@@ -231,4 +249,5 @@ export function seedDemoResources(repo: Repo): void {
     ].join('\n'),
   });
   repo.setKv('demo_resources_seeded', true);
+  seedDemoChecklist(repo);
 }

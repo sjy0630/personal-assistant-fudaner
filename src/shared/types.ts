@@ -220,6 +220,8 @@ export type VerifyCondition = { type: 'assignment_submitted'; itemId: string };
 export type FeedCardType = 'assignment' | 'announcement' | 'course_mail' | 'mail_action' | 'opportunity' | 'campus_notice' | 'news' | 'replay' | 'insight' | 'suggest_ticket';
 export interface FeedCard {
   id: string;
+  platform?: string;
+  dueAt?: string;
   type: FeedCardType;
   title: string;
   body: string;

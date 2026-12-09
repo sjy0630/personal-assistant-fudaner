@@ -1,3 +1,4 @@
+import { Brand } from './components/Brand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardRef, ReferenceDetail } from '../../shared/types';
 import { api } from './api';
@@ -116,7 +117,7 @@ export function App() {
     <div className="app">
       <nav className={`nav${layout.leftCollapsed ? ' nav--collapsed' : ''}`} aria-label="主导航">
         <div className="nav-header">
-          <div className="nav-brand">DAWN（旦知）</div>
+          <div className="nav-brand"><Brand /></div>
           <button className="sidebar-toggle" type="button" onClick={() => toggle('leftCollapsed')} aria-label={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} title={layout.leftCollapsed ? '展开左侧栏' : '收起左侧栏'} aria-expanded={!layout.leftCollapsed} aria-controls="navigation-items">
             <NavIcon name={layout.leftCollapsed ? 'expand-left' : 'collapse-left'} />
           </button>
