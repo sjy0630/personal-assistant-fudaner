@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardRef, FeedCard } from '../../../shared/types';
 import { api, fmtRelative } from '../api';
+import { CardMore, Deadline, OverviewCard } from '../components/OverviewCard';
+import { useCurrentMinute } from '../components/TodayCard';
 
 const FILTERS = [
   { key: '', label: '全部' },
@@ -12,10 +14,18 @@ const FILTERS = [
   { key: 'news', label: '资讯' },
   { key: 'suggest_ticket', label: '建议' },
 ];
-const TYPE_ICON: Record<string, string> = { assignment: '📝', announcement: '📢', course_mail: '📧', mail_action: '📮', opportunity: '🌏', campus_notice: '🏫', news: '📰', replay: '🎬', insight: '💡', suggest_ticket: '🤝' };
+const PLATFORMS: Record<string, string> = {
+  elearning: 'eLearning', mail: '学生邮箱', icourse: 'iCourse', web: '网页',
+  notice: '学校通知', jwfw: '教务服务', demo: '演示数据', activity: '校园活动', manual: '手动记录', other: 'DAWN',
+};
+const TYPE_PLATFORM: Record<string, string> = {
+  assignment: 'eLearning', announcement: 'eLearning', course_mail: '学生邮箱',
+  mail_action: '学生邮箱', opportunity: '校园活动', campus_notice: '学校通知', news: '网页', replay: 'iCourse',
+};
 
 /** 动态（PRD §5.2）：助理推给你的卡片，每张都说明理由，可以引用到对话 */
 export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?: { id: string } | null }) {
+  const now = useCurrentMinute();
   const [cards, setCards] = useState<FeedCard[]>([]);
   const [filter, setFilter] = useState('');
   const [actionError, setActionError] = useState('');
@@ -37,7 +47,7 @@ export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?
       setRefreshing(false);
     }
   };
-  const load = () => void api.feed.list({ type: filter || undefined, includeId: focus?.id }).then(setCards);
+  const load = () => void api.feed.list({ type: filter || undefined, includeId: focus?.id }).then(setCards).catch(() => setActionError('无法读取动态，请稍后重试。'));
   useEffect(() => { load(); return api.on('feed:changed', load); }, [filter, focus]);
   const target = useRef<HTMLElement>(null);
   const appliedFocus = useRef<typeof focus>(null);
@@ -89,23 +99,39 @@ export function FeedPage({ quote, focus }: { quote: (r: CardRef) => void; focus?
         {refreshNote && <span className="muted" role="status">{refreshNote}</span>}
       </div>
       {actionError && <p role="alert" className="chat-error">{actionError}</p>}
-      {cards.length === 0 && <div className="empty">暂时没有新动态。旦旦会替你盯着 eLearning、邮箱、学校通知和讲座，白天每隔几小时还会按你的兴趣整理一批资讯；也可以点「整理一下动态」。</div>}
+      {cards.length === 0 && <div className="empty"><p>{filter ? '这个分类暂时没有动态。' : '暂时没有新动态。'}</p><button disabled={refreshing} onClick={() => filter ? setFilter('') : void refresh()}>{filter ? '查看全部动态' : '整理一下动态'}</button></div>}
       <div className="feed">
-        {cards.map((c) => (
-          <article key={c.id} className={focus?.id === c.id ? 'feed-card reference-highlight' : 'feed-card'} ref={focus?.id === c.id ? target : undefined} tabIndex={focus?.id === c.id ? -1 : undefined}>
-            <div className="feed-head"><span>{TYPE_ICON[c.type] ?? '•'} {c.title}</span><span className="muted">{fmtRelative(c.createdAt)}</span></div>
+        {cards.map((c) => {
+          const actions = c.actions.filter((a) => a.action !== 'quote' && a.action !== 'dismiss' && (!['accept_ticket', 'mark_done', 'add_to_plan'].includes(a.action) || c.status !== 'accepted'));
+          const [primary, ...more] = actions;
+          const quoteCard = () => quote({ type: 'feed', id: c.id, title: c.title });
+          const act = (action: string) => {
+            setActionError('');
+            void api.feed.act(c.id, action).then(load).catch(() => {
+              setActionError('暂时无法执行该操作。该建议可能已处理。');
+              load();
+            });
+          };
+          const platform = c.platform ? PLATFORMS[c.platform] ?? c.platform : TYPE_PLATFORM[c.type] ?? 'DAWN';
+          return (
+          <OverviewCard key={c.id} heading={c.title} badge={platform} className={focus?.id === c.id ? 'feed-card reference-highlight' : 'feed-card'}
+            ref={focus?.id === c.id ? target : undefined} tabIndex={focus?.id === c.id ? -1 : undefined}
+            meta={<>{c.dueAt && c.status !== 'accepted' && <Deadline dueAt={c.dueAt} now={now} />}<time dateTime={c.createdAt}>{fmtRelative(c.createdAt)}</time></>}
+            actions={<>
+              <button type="button" className="primary" onClick={primary ? () => act(primary.action) : quoteCard}>{primary?.label ?? '引用到对话'}</button>
+              <CardMore>
+                  {primary && <button type="button" onClick={quoteCard}>引用到对话</button>}
+                  {more.map((action) => <button type="button" key={action.action} onClick={() => act(action.action)}>{action.label}</button>)}
+                  <button type="button" onClick={() => { setReason('这门课不关心'); setOtherReason(''); setError(''); setDismissCard(c); }}>不感兴趣</button>
+              </CardMore>
+            </>}
+          >
             {c.body && <p>{c.body}</p>}
             <div className="reason">💡 {c.reason}</div>
             {c.done && <div className="done">✓ {c.done}</div>}
-            <div className="actions">
-              <button onClick={() => quote({ type: 'feed', id: c.id, title: c.title })}>引用到对话</button>
-              {c.actions.filter((a) => a.action !== 'quote' && a.action !== 'dismiss' && (!['accept_ticket', 'mark_done', 'add_to_plan'].includes(a.action) || c.status !== 'accepted')).map((a) => (
-                <button key={a.label} className="primary" onClick={() => { setActionError(''); void api.feed.act(c.id, a.action).then(load).catch(() => { setActionError('暂时无法执行该操作。该建议可能已处理。'); load(); }); }}>{a.label}</button>
-              ))}
-              <button className="ghost" onClick={() => { setReason('这门课不关心'); setOtherReason(''); setError(''); setDismissCard(c); }}>不感兴趣</button>
-            </div>
-          </article>
-        ))}
+          </OverviewCard>
+          );
+        })}
       </div>
       <dialog ref={dialogRef} className="feedback-dialog" aria-labelledby="feedback-title" onCancel={(e) => { if (saving) e.preventDefault(); }} onClose={() => setDismissCard(null)}>
         <form onSubmit={(e) => { e.preventDefault(); void dismiss(); }}>

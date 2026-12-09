@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { useEffect, useRef, useState } from 'react';
 import type { ModelConfig, PlatformState, Profile, Settings } from '../../../shared/types';
 import { api } from '../api';
@@ -116,7 +117,7 @@ export function OnboardingPage({ onComplete, onClose }: { onComplete: () => void
   return (
     <main className={styles.root}>
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>DAWN（旦知）</div>
+        <div className={styles.brand}><Brand /></div>
         <p className={styles.tagline}>懂复旦，也慢慢懂你。</p>
         <nav aria-label="首次使用进度"><ol className={styles.steps}>{STEPS.map((s, index) => (
           <li key={s.title} aria-current={index === step ? 'step' : undefined} className={index === step ? styles.current : index < step ? styles.done : ''}>

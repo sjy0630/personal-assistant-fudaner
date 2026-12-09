@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardRef, Resource } from '../../../shared/types';
 import { api, fmtRelative } from '../api';
+import { CardMore, OverviewCard } from '../components/OverviewCard';
 import { MarkdownPreview } from '../components/MarkdownPreview';
 import { ResourceImagePreview } from '../components/ResourceImagePreview';
 import { DocumentPreview } from '../components/DocumentPreview';
@@ -136,20 +137,17 @@ export function LibraryPage({ quote, focus }: { quote: (r: CardRef) => void; foc
     <div className="library-grid">
       <div className="resource-list" aria-label="资源列表">
         {loading && <div className="empty" role="status">正在加载资源…</div>}
-        {!loading && !visible.length && <div className="empty">{course ? '这个课程筛选下还没有资源。' : '还没有资源。上传课件，或让旦旦帮你做一份复习提纲。'}</div>}
+        {!loading && !visible.length && <div className="empty"><p>{course ? '这个课程筛选下还没有资源。' : '还没有资源。'}</p><button onClick={() => course ? setCourse('') : fileRef.current?.click()}>{course ? '查看全部资源' : '上传第一份文件'}</button></div>}
         {visible.map((r) => <button key={r.id} className={`resource resource-button ${open?.id === r.id ? 'active' : ''}`} aria-pressed={open?.id === r.id} onClick={() => { setOpenId(r.id); setSource(false); }}><span>📄 {r.title}</span><span className="muted small">{KIND[r.kind]} · {fmtRelative(r.createdAt)}</span>{r.courseId && <span className="muted small">{courseNames[r.courseId] || `课程 ${r.courseId}`}</span>}</button>)}
       </div>
       <div className={focus && focus.id === open?.id ? 'resource-view reference-highlight' : 'resource-view'} ref={view} tabIndex={-1}>
         {focusError && <p role="alert">暂时无法读取这份资源。</p>}
-        {open ? <>
-          <div className="goal-head">
-            <strong>{open.title}</strong>
-            <button onClick={() => quote({ type: 'resource', id: open.id, title: open.title })}>引用到对话</button>
-            <button className="danger" disabled={uploading || deleting} onClick={() => {
+        {open ? <OverviewCard heading={open.title} badge={KIND[open.kind]} className="resource-overview"
+          actions={<><button className="primary" onClick={() => quote({ type: 'resource', id: open.id, title: open.title })}>引用到对话</button>
+            <CardMore><button className="danger" disabled={uploading || deleting} onClick={() => {
               setDeleteError('');
               deleteDialog.current?.showModal();
-            }}>删除</button>
-          </div>
+            }}>删除</button></CardMore></>}>
           <div className="resource-preview-toolbar"><span className="muted small">{isImage ? '图片预览' : hasOriginalPreview && original ? '原版式预览' : isMarkdown ? 'Markdown 文档' : isDocument ? '文档阅读预览' : '提取的文字内容'}</span>
             <div className="actions">
               {hasOriginalPreview && <button aria-pressed={original} onClick={() => setOriginal(!original)}>{original ? '切换文字阅读' : '查看原版式'}</button>}
@@ -158,7 +156,7 @@ export function LibraryPage({ quote, focus }: { quote: (r: CardRef) => void; foc
           </div>
           {isDocument && !(hasOriginalPreview && original) && <p className="muted small">按提取结构展示，复杂分栏、合并单元格、公式和图片可能无法完整还原。</p>}
           {hasOriginalPreview && original ? isSpreadsheet ? <SpreadsheetView key={open.id} id={open.id} /> : <DocumentPreview key={open.id} id={open.id} title={open.title} mime={open.mime} /> : isImage ? <ResourceImagePreview id={open.id} title={open.title} /> : !open.text.trim() ? <div className="empty">文件已保存，但没有提取到文字。如果是扫描版 PDF，请先识别文字后再上传。</div> : canPreview && !source ? <MarkdownPreview text={open.text} /> : <pre className="doc">{open.text}</pre>}
-        </> : <div className="empty">选择左侧的资源查看内容</div>}
+        </OverviewCard> : <div className="empty">选择左侧的资源查看内容</div>}
       </div>
     </div>
     <dialog ref={deleteDialog} className="feedback-dialog" aria-labelledby="resource-delete-title"

@@ -269,7 +269,15 @@ export function registerIpc(ctx: AppContext, opts: {
   handle<Parameters<Api['feed']['list']>, ReturnType<Api['feed']['list']>>('feed.list', async (filter) => {
     const cards = repo.listFeed(filter?.type);
     const target = filter?.includeId && !filter.type ? repo.getFeedCard(filter.includeId) : undefined;
-    return target && target.status !== 'dismissed' && !cards.some((card) => card.id === target.id) ? [...cards, target] : cards;
+    if (target && target.status !== 'dismissed' && !cards.some((card) => card.id === target.id)) cards.push(target);
+    return cards.map((card) => {
+      const items = card.refs.flatMap((ref) => {
+        const item = ref.type === 'item' ? repo.getItem(ref.id) : undefined;
+        return item ? [item] : [];
+      });
+      const item = items.find((entry) => entry.title === card.title) ?? items[0];
+      return item ? { ...card, platform: item.notice?.sourceName ?? item.source, dueAt: item.dueAt } : card;
+    });
   });
   handle<[string, string?], void>('feed.dismiss', async (id, reason) => {
     const card = repo.getFeedCard(id);
@@ -383,6 +391,7 @@ export function registerIpc(ctx: AppContext, opts: {
       if (m?.apiKey?.startsWith('••••••')) m.apiKey = cur[k]?.apiKey;
     }
     repo.setSettings(patch);
+    if (patch.demoMode === true) seedDemoResources(repo);
     opts.restartScheduler();
     if (finishingOnboarding) setTimeout(() => ctx.introduceNoticeSources(), 1500);
   });

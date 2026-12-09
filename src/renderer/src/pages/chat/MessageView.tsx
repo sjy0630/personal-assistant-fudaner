@@ -32,7 +32,7 @@ export function MessageView({ message, assistantName, highlighted, open, goto, b
     if (!window.confirm(`撤销「${ref.title}」？这会移除助理创建的这项本地结果；已经修改过的内容会保留。`)) return;
     void action(`undo:${ref.type}:${ref.id}`, () => api.chat.undoResult(message.id, ref.type, ref.id));
   };
-  return <article className={`msg ${message.role}${highlighted ? ' msg--target' : ''}`} data-message-id={message.id} tabIndex={highlighted ? -1 : undefined} aria-label={highlighted ? '通知定位的消息' : undefined}>
+  return <article className={`msg ${message.role}${message.proactive ? ' proactive' : ''}${highlighted ? ' msg--target' : ''}`} data-message-id={message.id} tabIndex={highlighted ? -1 : undefined} aria-label={highlighted ? '通知定位的消息' : undefined}>
     <div className="meta">{message.role === 'user' ? '你' : assistantName} · {fmtTime(message.createdAt)}{message.proactive && <span className="tag">主动</span>}</div>
     {message.toolCalls.length > 0 && <ToolStepList tools={message.toolCalls} defaultCollapsed={deliverables.length > 0} />}
     {deliverables.map(({ card, toolIndex, key }) => (

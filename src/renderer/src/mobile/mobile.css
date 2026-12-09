@@ -1,0 +1,15 @@
+.mobile-shell { margin: 0 auto; max-width: 520px; padding: max(16px, env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)); }
+.mobile-header { margin-bottom: 14px; }
+.mobile-header .muted { margin: 2px 0; }
+.mobile-shell h1 { margin: 0 0 10px; }
+.mobile-shell :is(button, input, select, summary) { min-height: 44px; }
+.mobile-shell .today-card-grid { grid-template-columns: 1fr; }
+.mobile-stack, .mobile-form { display: grid; gap: 12px; }
+.mobile-shell .swipe-card { touch-action: pan-y; }
+.mobile-tabs { position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--panel); }
+.mobile-tabs button { flex: 1; max-width: 245px; }
+.mobile-form label { display: grid; gap: 4px; }
+.mobile-form textarea { resize: vertical; }
+.mobile-form img { width: 100%; max-height: 190px; object-fit: contain; }
+.mobile-form input { width: 100%; }
+.mobile-actions { display: flex; flex-wrap: wrap; gap: 6px; }

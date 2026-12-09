@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { app, BrowserWindow, Menu, Notification, Tray, clipboard, nativeImage, net, safeStorage, shell, dialog } from 'electron';
 import { join } from 'node:path';
 import { DEFAULT_FUDAN_STUDENT_IMAP, ImapMailClient } from '@fudaner/mcp-fudan-mail';
@@ -86,7 +87,7 @@ function showWindow() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1240, height: 820, minWidth: 900, minHeight: 600, title: 'DAWN（旦知）', show: false, autoHideMenuBar: true, icon: iconPath,
+    width: 1240, height: 820, minWidth: 900, minHeight: 600, title: BRAND_NAME, show: false, autoHideMenuBar: true, icon: iconPath,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: false, plugins: true },
   });
   win.on('ready-to-show', () => win?.show());
@@ -108,7 +109,7 @@ function createWindow() {
 
 function createTray(ctx: AppContext, pause: () => void) {
   tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
-  tray.setToolTip('DAWN（旦知）');
+  tray.setToolTip(BRAND_NAME);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `打开${ctx.repo.getProfile().assistantName}`, click: showWindow },
     { label: '暂停提醒 1 小时', click: pause },
@@ -120,6 +121,10 @@ function createTray(ctx: AppContext, pause: () => void) {
 
 // 只允许运行一个实例：关窗口后应用还在托盘里运行，再启动一次会和它同时打开同一个数据库。
 // 第二次启动直接把已有窗口调出来，然后退出。
+// 保留旧版安装的本地数据库和凭据路径。
+if (app.isPackaged && app.getPath('userData') === join(app.getPath('appData'), BRAND_NAME)) {
+  app.setPath('userData', join(app.getPath('appData'), 'Fudaner'));
+}
 if (!app.requestSingleInstanceLock()) {
   console.log('[Fudaner] 已经有一个 Fudaner 在运行（可能在托盘里），已切换到那个窗口。如果它显示不正常，请先在托盘图标菜单里选「退出」，再重新启动。');
   app.exit(0);

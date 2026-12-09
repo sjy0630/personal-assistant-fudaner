@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Deadline, OverviewCard } from '../components/OverviewCard';
 import type { CardRef, Goal, Task } from '../../../shared/types';
 import { api, fmtTime } from '../api';
 
@@ -96,13 +97,16 @@ export function GoalsPage({ quote, focus }: { quote: (r: CardRef) => void; focus
           const active = tasks.filter((t) => t.status !== 'skipped');
           const done = active.filter((t) => t.status === 'done').length;
           const progress = active.length ? Math.round(done / active.length * 100) : 0;
-          return <article key={g.id} className={focus?.id === g.id ? 'goal goal-detail reference-highlight' : 'goal goal-detail'} ref={focus?.id === g.id ? setTarget : undefined} tabIndex={focus?.id === g.id ? -1 : undefined}>
-            <div className="goal-head"><strong>{g.title}</strong><div className="goal-badges">{g.createdBy === 'assistant' && <span className="tag">助理创建</span>}{g.status !== 'active' && <span className="tag">{g.status === 'done' ? '目标已完成' : '已归档'}</span>}</div><button className="ghost" onClick={() => quote({ type: 'goal', id: g.id, title: g.title })}>引用到对话</button></div>
+          return <OverviewCard key={g.id} heading={g.title} badge={g.createdBy === 'assistant' ? 'DAWN' : undefined}
+            className={focus?.id === g.id ? 'goal goal-detail reference-highlight' : 'goal goal-detail'}
+            ref={focus?.id === g.id ? setTarget : undefined} tabIndex={focus?.id === g.id ? -1 : undefined}
+            meta={g.status === 'active' && g.dueAt ? <Deadline dueAt={g.dueAt} now={now.getTime()} /> : g.status !== 'active' ? <span className="tag">{g.status === 'done' ? '目标已完成' : '已归档'}</span> : undefined}
+            actions={<button className="primary" onClick={() => quote({ type: 'goal', id: g.id, title: g.title })}>引用到对话</button>}>
             {g.description && <p className="goal-description muted">{g.description}</p>}
             <div className="goal-progress-label"><span>{done}/{active.length} 项已完成{tasks.length > active.length ? ` · ${tasks.length - active.length} 项已跳过` : ''}</span><span>{g.dueAt ? `目标截止 ${fmtTime(g.dueAt)}` : '目标未设截止时间'}</span></div>
             <div className="progress" role="progressbar" aria-label={`${g.title}任务完成比例`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div style={{ width: `${progress}%` }} /></div>
             <TaskList tasks={tasks} {...listProps} />
-          </article>;
+          </OverviewCard>;
         })}
         {!data.goals.some((g) => g.level === level) && <div className="empty small">{level === 'long_term' ? '还没有长期目标。可以对旦旦说「我想申请明年春季交换」。' : '还没有课程目标，同步 eLearning 后会显示在这里。'}</div>}
       </>}

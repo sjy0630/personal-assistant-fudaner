@@ -26,45 +26,30 @@ export function DecisionsTab() {
   useEffect(() => { void load(); }, [load]);
   const today = (data?.evals ?? []).filter((e) => new Date(e.createdAt).toDateString() === new Date().toDateString());
   const events = new Set(today.flatMap((e) => e.triggerIds)).size;
-  const passedGate = today.filter((e) => e.gate.some((g) => g.pass)).length;
-  const interrupts = today.filter((e) => e.decision === 'chat_notify' || e.decision === 'chat').length;
-  const funnelMax = Math.max(events, passedGate, interrupts, 1);
-  const filteredPct = events > 0 ? Math.max(0, Math.round(((events - interrupts) / events) * 100)) : 100;
+  const admitted = new Set(today.flatMap((record) => record.triggerIds.filter((_, index) => record.gate[index]?.pass))).size;
+  const notifications = today.filter((record) => record.decision === 'chat_notify' && record.ruleMode === 'live');
+  const interrupts = notifications.length;
+  const stages = [{ label: '收到的事件', count: events, unit: '个' }, { label: '通过准入', count: admitted, unit: '个' }, { label: '发送通知', count: interrupts, unit: '次' }];
+  const latestNotification = notifications[0];
   const spent = data?.budget.spent ?? 0;
   const budget = data?.budget.budget ?? 0;
   const used = budget > 0 ? Math.min(100, Math.max(0, spent / budget * 100)) : 0;
   const records = (period === 'today' ? today : data?.evals ?? []).filter((e) => !route || e.decision === route).slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return <div className="decisions">
-    <div className="decision-heading"><div><h2>把注意力留给重要的事</h2><p className="muted">每一次提醒都有理由，每一次安静也有依据。</p></div><button disabled={loading} onClick={() => void load()}>{loading ? '读取中…' : '刷新记录'}</button></div>
+    <div className="decision-heading"><h2>决策记录</h2><button disabled={loading} onClick={() => void load()}>{loading ? '读取中…' : '刷新记录'}</button></div>
     {error && <p className="feedback-error" role="alert">{error}</p>}
     {loading && !data && <div className="empty" role="status">正在读取主动决策…</div>}
     {data && <>
       <section className="decision-summary" aria-label="今日主动决策统计">
-        <div className="decision-heading">
-          <span className="decision-eyebrow">今日注意力漏斗</span>
-          <span className="tag">为你过滤 {filteredPct}% 的干扰</span>
-        </div>
-        <h3>收到 {events} 个事件 → {passedGate} 个通过准入 → 只打扰了你 {interrupts} 次</h3>
-        <p className="muted">{Math.max(0, today.length - interrupts)} 条决策静默归入动态、早安、工单建议或仅记录。</p>
-        <div className="decision-funnel" aria-label="事件筛选漏斗图">
-          {[
-            { label: '收到事件', count: events, cls: 'stage-all' },
-            { label: '通过准入', count: passedGate, cls: 'stage-gate' },
-            { label: '主动打扰', count: interrupts, cls: 'stage-notify' },
-          ].map((stage) => (
-            <div className="funnel-row" key={stage.label}>
-              <span className="funnel-label">{stage.label}</span>
-              <div className="funnel-track">
-                <div className={`funnel-fill ${stage.cls}`} style={{ width: `${stage.count > 0 ? Math.max(6, Math.round((stage.count / funnelMax) * 100)) : 0}%` }} />
-              </div>
-              <strong className="funnel-count">{stage.count}</strong>
-            </div>
-          ))}
-        </div>
-        <div className="decision-metrics">
-          <div><strong>{events}</strong><span>事件数</span></div><div><strong>{interrupts}</strong><span>打扰次数</span></div>
-          <div><strong>{today.filter((e) => e.decision === 'card').length}</strong><span>放进动态</span></div><div><strong>{today.filter((e) => e.ruleMode === 'observe').length}</strong><span>观察模式</span></div>
-        </div>
+        <span className="decision-eyebrow">今日概览</span><h3>收到 {events} 个事件，发送通知 {interrupts} 次</h3>
+        <ol className="decision-funnel" aria-label="从事件到通知">
+          {stages.map((stage) => <li key={stage.label}>
+            <span>{stage.label}</span>
+            <div className="funnel-track" aria-hidden="true"><div style={{ width: `${events ? Math.min(100, stage.count / events * 100) : 0}%` }} /></div>
+            <strong>{stage.count} {stage.unit}</strong>
+          </li>)}
+        </ol>
+        {latestNotification?.reason && <p className="decision-reason"><strong>最近一次通知的理由</strong> {latestNotification.reason}</p>}
         <div className="decision-budget"><div className="decision-heading"><span>注意力预算 · {PHASE[data.budget.phase] ?? data.budget.phase}</span><strong>{spent.toFixed(1)} / {budget.toFixed(1)} 点</strong></div>
           <div className="progress" role="progressbar" aria-label="今日注意力预算使用比例" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}><div style={{ width: `${used}%` }} /></div>
           <span className="muted small">剩余 {Math.max(0, budget - spent).toFixed(1)} 点 · 预算随学期阶段调整</span>

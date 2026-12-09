@@ -355,22 +355,48 @@ export function renderMobileCompanionHtml(): string {
           }
         });
       });
-      // 左滑稍后、右滑已交/完成
       $('tab-messages').querySelectorAll('.swipe-card').forEach((card) => {
-        let startX = 0;
-        card.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
-        card.addEventListener('touchend', async (e) => {
-          const dx = e.changedTouches[0].clientX - startX;
-          if (Math.abs(dx) < 80) return;
-          const act = dx > 0 ? 'ack' : 'snooze';
-          try {
-            const res = await api('/api/messages/' + encodeURIComponent(card.dataset.mid) + '/action', {
-              method: 'POST', body: JSON.stringify({ action: act }),
-            });
-            toast(res.note || (act === 'ack' ? '已确认' : '已稍后提醒'));
-            await refreshAll();
-          } catch {}
-        }, { passive: true });
+        const later = card.querySelector('button[data-act="snooze"]');
+        const complete = card.querySelector('button[data-act="submitted"]') || card.querySelector('button[data-act="ack"]');
+        if (!later && !complete) return;
+        card.style.touchAction = 'pan-y';
+        const hint = document.createElement('p');
+        hint.className = 'muted';
+        hint.textContent = [later && '左滑稍后', complete && ('右滑' + complete.textContent)].filter(Boolean).join(' · ');
+        card.append(hint);
+
+        let gesture = null;
+        const reset = () => {
+          gesture = null;
+          card.style.transform = '';
+        };
+        card.addEventListener('pointerdown', (e) => {
+          if (e.pointerType !== 'touch' || !e.isPrimary || e.target.closest('button')) return;
+          gesture = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          card.setPointerCapture(e.pointerId);
+        });
+        card.addEventListener('pointermove', (e) => {
+          if (gesture?.id !== e.pointerId) return;
+          const dx = e.clientX - gesture.x;
+          const dy = e.clientY - gesture.y;
+          const button = dx < 0 ? later : complete;
+          if (button && !button.disabled && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            card.style.transform = 'translateX(' + Math.max(-48, Math.min(48, dx * 0.4)) + 'px)';
+          } else {
+            card.style.transform = '';
+          }
+        });
+        card.addEventListener('pointerup', (e) => {
+          if (gesture?.id !== e.pointerId) return;
+          const dx = e.clientX - gesture.x;
+          const dy = e.clientY - gesture.y;
+          reset();
+          if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            (dx < 0 ? later : complete)?.click();
+          }
+        });
+        card.addEventListener('lostpointercapture', reset);
+        card.addEventListener('pointercancel', reset);
       });
     }
 
